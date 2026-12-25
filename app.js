@@ -6,6 +6,7 @@ const almacen = Notas.crearAlmacen(localStorage);
 let datos = { areas: [], notas: [] };
 let areaActiva = null; // null = todas; '' = sin clasificar
 let notaAbierta = null; // null = nota nueva
+let camino = []; // ids de las notas abiertas al seguir enlaces; la última es la visible
 let inicial = ''; // contenido del editor al abrirlo
 
 function crear(etiqueta, props = {}, ...hijos) {
@@ -48,6 +49,7 @@ function pintar() {
   if (!buscarArea(areaActiva) || (areaActiva === '' && !contar(''))) areaActiva = null;
   pintarAreas();
   pintarNotas();
+  if ($('lector').open) pintarLector();
 }
 
 function pintarAreas() {
@@ -70,6 +72,17 @@ function pintarAreas() {
     ...(contar('') ? [boton('', Notas.SIN_AREA.nombre, undefined, contar(''))] : []));
 }
 
+// Título y texto sin marcas de Markdown. Se recuerda para no repetirlo en cada búsqueda.
+const resumenes = new WeakMap();
+function resumen(nota) {
+  if (!resumenes.has(nota)) {
+    const r = Markdown.resumir(nota.texto);
+    const [primera, ...resto] = r.texto.split('\n');
+    resumenes.set(nota, nota.titulo ? { ...r, titulo: nota.titulo } : { ...r, titulo: primera || 'Sin título', texto: resto.join('\n') });
+  }
+  return resumenes.get(nota);
+}
+
 function pintarNotas() {
   const consulta = $('buscador').value.trim();
   const area = buscarArea(areaActiva);
@@ -80,14 +93,16 @@ function pintarNotas() {
 
   $('notas').replaceChildren(...encontradas.map((n) => {
     const suArea = buscarArea(n.areaId);
+    const { titulo, texto, tareas } = resumen(n);
     const b = crear('button', { type: 'button', className: 'nota' },
-      crear('span', { className: 'nota-titulo', textContent: n.titulo || n.texto.split('\n')[0] }),
-      crear('span', { className: 'nota-texto', textContent: n.titulo ? n.texto : n.texto.split('\n').slice(1).join('\n') }),
+      crear('span', { className: 'nota-titulo', textContent: titulo }),
+      crear('span', { className: 'nota-texto', textContent: texto }),
       crear('span', { className: 'nota-pie' },
         crear('span', { className: 'etiqueta', textContent: suArea.nombre }),
+        ...(tareas.total ? [crear('span', { textContent: `${tareas.hechas}/${tareas.total} tareas` })] : []),
         crear('span', { textContent: fecha(n.editada) })));
     if (suArea.color !== undefined) b.dataset.color = suArea.color;
-    b.onclick = () => abrirEditor(n);
+    b.onclick = () => abrirNota(n.id);
     return crear('li', {}, b);
   }));
 
@@ -105,23 +120,97 @@ function pintarNotas() {
   $('vacio-accion').onclick = alPulsar;
 }
 
+// --- Lectura de una nota y enlaces ---
+
+function abrirNota(id, seccion = '') {
+  if (camino.at(-1) !== id) camino.push(id);
+  if (!$('lector').open) $('lector').showModal();
+  mostrarError('lector-error', '');
+  pintarLector();
+  const encabezado = seccion && [...$('lector-texto').querySelectorAll('h1,h2,h3,h4,h5,h6')]
+    .find((h) => h.textContent.trim().toLowerCase() === seccion.toLowerCase());
+  if (encabezado) encabezado.scrollIntoView();
+  else {
+    $('lector').scrollTop = 0;
+    $('lector-titulo').focus({ preventScroll: true });
+  }
+}
+
+function pintarLector() {
+  camino = camino.filter((id) => datos.notas.some((n) => n.id === id));
+  const nota = datos.notas.find((n) => n.id === camino.at(-1));
+  if (!nota) return cerrarLector();
+  const area = buscarArea(nota.areaId);
+  $('lector-volver').hidden = camino.length < 2;
+  $('lector-area').textContent = area.nombre;
+  if (area.color === undefined) delete $('lector-area').dataset.color;
+  else $('lector-area').dataset.color = area.color;
+  $('lector-titulo').textContent = nota.titulo || 'Sin título';
+  // Markdown.aHtml escapa el HTML que venga dentro de la nota.
+  $('lector-texto').innerHTML = Markdown.aHtml(nota.texto, (d) => !!Notas.resolverEnlace(datos, d, nota.id).nota);
+
+  const vuelta = Notas.enlacesDeVuelta(datos, nota.id);
+  $('vuelta').hidden = !vuelta.length;
+  $('lista-vuelta').replaceChildren(...vuelta.map(({ nota: otra, linea }) => {
+    const b = crear('button', { type: 'button' },
+      crear('span', { className: 'nota-titulo', textContent: resumen(otra).titulo }),
+      crear('span', { className: 'nota-texto', textContent: Markdown.resumir(linea).texto }));
+    b.onclick = () => abrirNota(otra.id);
+    return crear('li', {}, b);
+  }));
+}
+
+function cerrarLector() {
+  camino = [];
+  $('lector').close();
+}
+
+$('lector-texto').onclick = (e) => {
+  const enlace = e.target.closest('.enlace-nota, .hashtag');
+  if (enlace) {
+    e.preventDefault();
+    if (enlace.dataset.etiqueta) {
+      cerrarLector();
+      areaActiva = null;
+      $('buscador').value = enlace.dataset.etiqueta;
+      pintar();
+      return;
+    }
+    const actual = datos.notas.find((n) => n.id === camino.at(-1));
+    const { titulo, seccion, nota } = Notas.resolverEnlace(datos, enlace.dataset.destino, actual.id);
+    if (nota) abrirNota(nota.id, seccion);
+    else abrirEditor(null, { titulo, areaId: actual.areaId });
+  } else if (e.target.matches('[data-linea]')) {
+    const { linea } = e.target.dataset;
+    intentar('lector-error', () => almacen.alternarTarea(camino.at(-1), Number(linea)));
+    pintar();
+    $('lector-texto').querySelector(`[data-linea="${linea}"]`)?.focus();
+  }
+};
+$('lector-volver').onclick = () => { camino.pop(); abrirNota(camino.at(-1)); };
+$('lector-editar').onclick = () => abrirEditor(datos.notas.find((n) => n.id === camino.at(-1)));
+$('lector-cerrar').onclick = cerrarLector;
+$('lector').addEventListener('close', () => { camino = []; });
+
 // --- Editor de notas ---
 
 const contenidoEditor = () => JSON.stringify([$('nota-area').value, $('nota-titulo').value, $('nota-texto').value]);
 
-function abrirEditor(nota) {
+// Se abre encima del lector, así que al cerrarlo se vuelve a la nota que se leía.
+function abrirEditor(nota, { titulo = '', areaId = areaActiva ?? '' } = {}) {
   notaAbierta = nota;
   $('editor-titulo').textContent = nota ? 'Editar nota' : 'Nueva nota';
   $('nota-area').replaceChildren(
     ...[Notas.SIN_AREA, ...datos.areas].map((a) => crear('option', { value: a.id, textContent: a.nombre })));
-  $('nota-area').value = nota ? nota.areaId : areaActiva ?? '';
-  $('nota-titulo').value = nota ? nota.titulo : '';
+  $('nota-area').value = nota ? nota.areaId : areaId;
+  $('nota-titulo').value = nota ? nota.titulo : titulo;
   $('nota-texto').value = nota ? nota.texto : '';
   $('borrar').hidden = !nota;
   mostrarError('editor-error', '');
   inicial = contenidoEditor();
+  cerrarSugerencias();
   $('editor').showModal();
-  (nota ? $('nota-texto') : $('nota-titulo')).focus();
+  (nota || titulo ? $('nota-texto') : $('nota-titulo')).focus();
 }
 
 function cerrarEditor() {
@@ -139,15 +228,17 @@ $('editor').addEventListener('cancel', (e) => { e.preventDefault(); cerrarEditor
 $('form-nota').onsubmit = (e) => {
   e.preventDefault();
   const areaId = $('nota-area').value;
-  const guardada = intentar('editor-error', () => almacen.guardarNota({
+  let nota;
+  const guardada = intentar('editor-error', () => { nota = almacen.guardarNota({
     id: notaAbierta?.id, areaId, titulo: $('nota-titulo').value, texto: $('nota-texto').value,
-  }));
+  }); });
   if (!guardada) return;
   $('editor').close();
   // Que la nota recién guardada quede a la vista.
   if (areaActiva !== null && areaActiva !== areaId) areaActiva = areaId;
   if (!notaAbierta) $('buscador').value = '';
   pintar();
+  if ($('lector').open) abrirNota(nota.id);
 };
 
 $('borrar').onclick = () => {
@@ -157,6 +248,132 @@ $('borrar').onclick = () => {
     pintar();
   }
 };
+
+// --- Escritura en Markdown ---
+
+const campo = $('nota-texto');
+let elegida = 0; // sugerencia marcada
+
+// Reemplaza un tramo del texto. execCommand conserva la opción de deshacer.
+function escribir(desde, hasta, texto) {
+  campo.focus();
+  campo.setSelectionRange(desde, hasta);
+  if (!document.execCommand(texto ? 'insertText' : 'delete', false, texto)) {
+    campo.setRangeText(texto, desde, hasta, 'end');
+    campo.dispatchEvent(new Event('input'));
+  }
+}
+
+const enlaceEnCurso = () => /\[\[([^\[\]\n|#]*)$/.exec(campo.value.slice(0, campo.selectionStart));
+
+function cerrarSugerencias() {
+  $('sugerencias').hidden = true;
+  campo.removeAttribute('aria-activedescendant');
+}
+
+function marcarSugerencia(i) {
+  const opciones = [...$('sugerencias').children];
+  elegida = (i + opciones.length) % opciones.length;
+  opciones.forEach((o, n) => o.setAttribute('aria-selected', n === elegida));
+  campo.setAttribute('aria-activedescendant', opciones[elegida].id);
+}
+
+function sugerir() {
+  const m = campo.selectionStart === campo.selectionEnd && enlaceEnCurso();
+  if (!m) return cerrarSugerencias();
+  const consulta = m[1].trim();
+  const titulos = Notas.sugerirTitulos(datos, consulta, notaAbierta?.id);
+  const opciones = titulos.map((t) => [t, t]);
+  if (consulta && !Notas.resolverEnlace(datos, consulta).nota) opciones.push([consulta, `Enlazar «${consulta}» y crearla después`]);
+  if (!opciones.length) return cerrarSugerencias();
+  $('sugerencias').replaceChildren(...opciones.map(([titulo, texto], i) => {
+    const li = crear('li', { id: `sugerencia-${i}`, textContent: texto });
+    li.setAttribute('role', 'option');
+    li.dataset.titulo = titulo;
+    li.onpointerdown = (e) => e.preventDefault(); // no cierra el teclado del teléfono
+    li.onclick = () => elegirSugerencia(i);
+    return li;
+  }));
+  $('sugerencias').hidden = false;
+  marcarSugerencia(0);
+}
+
+function elegirSugerencia(i) {
+  const { titulo } = $('sugerencias').children[i].dataset;
+  const m = enlaceEnCurso();
+  cerrarSugerencias();
+  if (!m) return;
+  const cursor = campo.selectionStart;
+  const cierre = campo.value.startsWith(']]', cursor) ? 2 : 0;
+  escribir(cursor - m[1].length, cursor + cierre, `${titulo}]]`);
+}
+
+campo.addEventListener('input', sugerir);
+campo.addEventListener('click', sugerir);
+campo.addEventListener('blur', cerrarSugerencias);
+campo.addEventListener('keydown', (e) => {
+  if ($('sugerencias').hidden || e.isComposing) return;
+  const accion = {
+    ArrowDown: () => marcarSugerencia(elegida + 1),
+    ArrowUp: () => marcarSugerencia(elegida - 1),
+    Enter: () => elegirSugerencia(elegida),
+    Tab: () => elegirSugerencia(elegida),
+    Escape: cerrarSugerencias,
+  }[e.key];
+  if (!accion) return;
+  e.preventDefault();
+  e.stopPropagation(); // que Escape no cierre también el editor
+  accion();
+});
+
+// Enter dentro de una lista agrega otro punto; en un punto vacío, la termina.
+campo.addEventListener('beforeinput', (e) => {
+  if (e.inputType !== 'insertLineBreak' || campo.selectionStart !== campo.selectionEnd) return;
+  const cursor = campo.selectionStart;
+  const inicio = campo.value.lastIndexOf('\n', cursor - 1) + 1;
+  const m = /^(\s*)([-*+]|(\d+)([.)]))( +)(\[[ xX]\] +)?(.*)$/.exec(campo.value.slice(inicio, cursor));
+  if (!m) return;
+  e.preventDefault();
+  if (!m[7].trim()) return escribir(inicio, cursor, '');
+  escribir(cursor, cursor, `\n${m[1]}${m[3] ? Number(m[3]) + 1 + m[4] : m[2]}${m[5]}${m[6] ? '[ ] ' : ''}`);
+});
+
+// Pone una marca al comienzo de cada línea seleccionada, o la quita si ya está.
+function marcarLineas(marca) {
+  const inicio = campo.value.lastIndexOf('\n', campo.selectionStart - 1) + 1;
+  const salto = campo.value.indexOf('\n', campo.selectionEnd);
+  const fin = salto < 0 ? campo.value.length : salto;
+  const lineas = campo.value.slice(inicio, fin).split('\n').map((l) => {
+    const [, sangria, previa, resto] = /^(\s*)([-*+] \[[ xX]\] |[-*+] |#{1,6} )?(.*)$/.exec(l);
+    return sangria + (previa === marca ? '' : marca) + resto;
+  });
+  escribir(inicio, fin, lineas.join('\n'));
+}
+
+function envolver(antes, despues) {
+  const { selectionStart: a, selectionEnd: b } = campo;
+  const texto = campo.value.slice(a, b);
+  escribir(a, b, antes + texto + despues);
+  if (!texto) campo.setSelectionRange(a + antes.length, a + antes.length);
+}
+
+const formatos = {
+  enlace: () => { envolver('[[', ']]'); sugerir(); },
+  tarea: () => marcarLineas('- [ ] '),
+  lista: () => marcarLineas('- '),
+  titulo: () => marcarLineas('## '),
+  negrita: () => envolver('**', '**'),
+  fecha: () => {
+    const hoy = new Date();
+    const dos = (n) => String(n).padStart(2, '0');
+    const antes = /\S$/.test(campo.value.slice(0, campo.selectionStart)) ? ' ' : '';
+    escribir(campo.selectionStart, campo.selectionEnd, `${antes}📅 ${hoy.getFullYear()}-${dos(hoy.getMonth() + 1)}-${dos(hoy.getDate())}`);
+  },
+};
+for (const b of $('formato').children) {
+  b.onpointerdown = (e) => e.preventDefault(); // conserva la selección y el teclado
+  b.onclick = () => formatos[b.dataset.formato]();
+}
 
 // --- Editor de áreas ---
 

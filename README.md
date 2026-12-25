@@ -2,7 +2,27 @@
 
 App web para tomar notas y organizarlas por áreas de la vida. Funciona en teléfono y computador.
 
-Por ahora permite crear, editar y borrar notas, asignar cada una a un área (o dejarla en «Sin clasificar»), cambiar las áreas y encontrar notas con un buscador que no distingue tildes ni mayúsculas.
+Permite crear, editar y borrar notas, asignar cada una a un área (o dejarla en «Sin clasificar»), cambiar las áreas y encontrar notas con un buscador que no distingue tildes ni mayúsculas.
+
+## Cómo se escribe
+
+Las notas usan Markdown con la sintaxis de Obsidian:
+
+| Escribes | Resultado |
+| --- | --- |
+| `[[Nota]]`, `[[Nota\|texto]]`, `[[Nota#Título]]` | Enlace a otra nota. Al escribir `[[` aparecen sugerencias |
+| `- [ ] Pagar la luz` | Tarea que se marca al leer la nota |
+| `📅 2026-12-31` | Fecha de una tarea (formato del complemento Tasks). Por ahora solo se muestra |
+| `#idea` | Etiqueta. Al tocarla se buscan las notas que la llevan |
+| `==texto==`, `**texto**`, `# Título`, tablas, código | Formato |
+
+Para conectar ideas al estilo Zettelkasten:
+
+- Cada nota muestra al pie las notas que la enlazan.
+- Un enlace a una nota que no existe se ve punteado y, al tocarlo, la crea.
+- Al cambiar el título de una nota se actualizan sus enlaces. Por eso los títulos no se repiten ni llevan `# | ^ : [ ] / \ %%`.
+
+El HTML escrito en una nota se muestra como texto y no se ejecuta. Todavía no se incrustan notas (`![[Nota]]` se ve como enlace) ni se enlaza a párrafos.
 
 ## Cómo ejecutarla
 
@@ -29,13 +49,14 @@ Este repositorio es público: no guardes en él notas personales ni contraseñas
 
 ## Tecnología
 
-HTML, CSS y JavaScript, sin dependencias ni compilación. Para una app de este tamaño basta con eso, y se abre en cualquier dispositivo.
+HTML, CSS y JavaScript, sin compilación. Para una app de este tamaño basta con eso, y se abre en cualquier dispositivo. La única biblioteca es [markdown-it](https://github.com/markdown-it/markdown-it) 15.2.1 (licencia MIT), incluida en `vendor/`.
 
 | Archivo | Contenido |
 | --- | --- |
 | `index.html` | Estructura de la pantalla |
 | `estilos.css` | Diseño para teléfono, computador y modo oscuro |
-| `notas.js` | Datos, guardado y búsqueda |
+| `notas.js` | Datos, guardado, búsqueda y enlaces |
+| `markdown.js` | Conversión de Markdown y sintaxis de Obsidian |
 | `app.js` | Lo que ocurre en la pantalla |
 | `img/` | Logo e iconos |
 

@@ -15,6 +15,51 @@
   const normalizar = (texto) =>
     texto.normalize('NFD').replace(/\p{Diacritic}/gu, '').toLowerCase();
 
+  // Los enlaces no distinguen mayúsculas, pero sí tildes, como en Obsidian.
+  const claveTitulo = (titulo) => titulo.trim().normalize('NFC').toLowerCase();
+
+  // Recorre los enlaces [[Nota#Título|texto]] que están fuera del código y los
+  // cambia por lo que devuelva fn.
+  const CODIGO_O_ENLACE =
+    /^[ \t>]*(`{3,}|~{3,})[^\n]*(?:\n[\s\S]*?(?:\n[ \t>]*\1[`~]*[ \t]*$|(?![\s\S]))|$)|(`+)(?!`)[^\n]*?[^`\n]\2(?!`)|\[\[([^\[\]\n|]+?)(\\?\|[^\[\]\n]*)?\]\]/gm;
+  const cambiarEnlaces = (texto, fn) =>
+    texto.replace(CODIGO_O_ENLACE, (todo, _cerco, _comilla, destino, alias = '') =>
+      (destino === undefined ? todo : fn(destino, alias, todo)));
+
+  // Separa «Nota#Título». Una nota antigua puede tener # en su propio título.
+  function resolverEnlace(datos, destino, idPropia) {
+    const buscar = (t) => datos.notas.find((n) => n.titulo && claveTitulo(n.titulo) === claveTitulo(t));
+    const exacta = buscar(destino);
+    if (exacta) return { titulo: exacta.titulo, seccion: '', nota: exacta };
+    const [titulo, ...resto] = destino.split('#');
+    const nota = titulo.trim() ? buscar(titulo) : datos.notas.find((n) => n.id === idPropia);
+    return { titulo: titulo.trim(), seccion: (resto.at(-1) || '').trim(), nota };
+  }
+
+  // Notas que enlazan a la nota dada, con la primera línea donde lo hacen.
+  function enlacesDeVuelta(datos, id) {
+    return datos.notas.flatMap((nota) => {
+      if (nota.id === id) return [];
+      let linea = null;
+      cambiarEnlaces(nota.texto, (destino, _alias, todo) => {
+        if (linea === null && resolverEnlace(datos, destino, nota.id).nota?.id === id) {
+          linea = nota.texto.split('\n').find((l) => l.includes(todo));
+        }
+        return todo;
+      });
+      return linea === null ? [] : [{ nota, linea }];
+    });
+  }
+
+  function validarTitulo(datos, titulo, idPropia) {
+    if (/[#|^:[\]\\/]|%%/.test(titulo)) {
+      throw new Error('El título no puede llevar # | ^ : [ ] / \\ ni %%, porque impiden enlazar la nota.');
+    }
+    if (datos.notas.some((n) => n.id !== idPropia && claveTitulo(n.titulo) === claveTitulo(titulo))) {
+      throw new Error(`Ya tienes una nota llamada «${titulo}». Usa otro título para poder enlazarla.`);
+    }
+  }
+
   function crearAlmacen(storage) {
     // Se lee antes de cada cambio para no pisar lo guardado en otra pestaña.
     function leer() {
@@ -65,7 +110,24 @@
             nota = { id: nuevoId(), creada: ahora };
             datos.notas.push(nota);
           }
-          return Object.assign(nota, { areaId, titulo, texto, editada: ahora });
+          const anterior = nota.titulo;
+          if (titulo && titulo !== anterior) validarTitulo(datos, titulo, nota.id);
+          Object.assign(nota, { areaId, titulo, texto, editada: ahora });
+          if (anterior && titulo && titulo !== anterior) renombrarEnlaces(datos, anterior, titulo);
+          return nota;
+        });
+      },
+
+      // Marca o desmarca la casilla de una línea («- [ ]» o «- [x]»).
+      alternarTarea(id, linea) {
+        cambiar((datos) => {
+          const nota = datos.notas.find((n) => n.id === id);
+          const lineas = nota ? nota.texto.split('\n') : [];
+          const m = /^([^[]*\[)([ xX])(\][\s\S]*)$/.exec(lineas[linea] ?? '');
+          if (!m) throw new Error('La nota cambió y no se pudo marcar la tarea. Vuelve a intentarlo.');
+          lineas[linea] = m[1] + (m[2] === ' ' ? 'x' : ' ') + m[3];
+          nota.texto = lineas.join('\n');
+          nota.editada = Date.now();
         });
       },
 
@@ -100,6 +162,28 @@
     };
   }
 
+  // Conserva el #Título y el texto alternativo de cada enlace.
+  function renombrarEnlaces(datos, anterior, nuevo) {
+    for (const nota of datos.notas) {
+      nota.texto = cambiarEnlaces(nota.texto, (destino, alias, todo) => {
+        if (claveTitulo(destino) === claveTitulo(anterior)) return `[[${nuevo}${alias}]]`;
+        const corte = destino.indexOf('#');
+        return corte > 0 && claveTitulo(destino.slice(0, corte)) === claveTitulo(anterior)
+          ? `[[${nuevo}${destino.slice(corte)}${alias}]]` : todo;
+      });
+    }
+  }
+
+  // Títulos que se ofrecen al escribir [[: primero los que empiezan igual.
+  function sugerirTitulos(datos, consulta, idPropia) {
+    const c = normalizar(consulta.trim());
+    return datos.notas
+      .filter((n) => n.titulo && n.id !== idPropia && normalizar(n.titulo).includes(c))
+      .sort((a, b) => normalizar(b.titulo).startsWith(c) - normalizar(a.titulo).startsWith(c) || b.editada - a.editada)
+      .slice(0, 5)
+      .map((n) => n.titulo);
+  }
+
   // Encuentra las notas que contienen todas las palabras, sin distinguir tildes
   // ni mayúsculas, en el título, el texto o el nombre del área.
   function buscarNotas(datos, { consulta = '', areaId = null } = {}) {
@@ -114,7 +198,7 @@
       .sort((a, b) => b.editada - a.editada);
   }
 
-  const api = { CLAVE, SIN_AREA, crearAlmacen, buscarNotas };
+  const api = { CLAVE, SIN_AREA, crearAlmacen, buscarNotas, resolverEnlace, enlacesDeVuelta, sugerirTitulos };
   if (typeof module !== 'undefined') module.exports = api;
   else raiz.Notas = api;
 })(globalThis);

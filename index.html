@@ -38,7 +38,20 @@
       <h2 id="editor-titulo">Nueva nota</h2>
       <label>Área <select id="nota-area"></select></label>
       <label>Título <input id="nota-titulo" maxlength="200" autocomplete="off"></label>
-      <label class="crece">Nota <textarea id="nota-texto" rows="9"></textarea></label>
+      <div class="crece">
+        <label for="nota-texto">Nota</label>
+        <div id="formato" role="toolbar" aria-label="Formato">
+          <button type="button" data-formato="enlace">[[Enlace]]</button>
+          <button type="button" data-formato="tarea">☐ Tarea</button>
+          <button type="button" data-formato="fecha">📅 Fecha</button>
+          <button type="button" data-formato="lista">• Lista</button>
+          <button type="button" data-formato="titulo"># Título</button>
+          <button type="button" data-formato="negrita"><strong>Negrita</strong></button>
+        </div>
+        <textarea id="nota-texto" rows="9" placeholder="Escribe en Markdown. Usa [[ para enlazar otra nota y - [ ] para una tarea."
+          aria-controls="sugerencias" aria-autocomplete="list"></textarea>
+        <ul id="sugerencias" role="listbox" aria-label="Notas para enlazar" hidden></ul>
+      </div>
       <p id="editor-error" class="error" role="alert" hidden></p>
       <div class="acciones">
         <button id="borrar" class="peligro" type="button">Borrar</button>
@@ -46,6 +59,24 @@
         <button class="principal" type="submit">Guardar</button>
       </div>
     </form>
+  </dialog>
+
+  <dialog id="lector" aria-labelledby="lector-titulo">
+    <header>
+      <button id="lector-volver" type="button">← Volver</button>
+      <span class="etiqueta" id="lector-area"></span>
+      <button id="lector-editar" type="button">Editar</button>
+      <button id="lector-cerrar" class="principal" type="button">Cerrar</button>
+    </header>
+    <p id="lector-error" class="error" role="alert" hidden></p>
+    <article>
+      <h2 id="lector-titulo" tabindex="-1"></h2>
+      <div id="lector-texto" class="markdown"></div>
+    </article>
+    <section id="vuelta" aria-labelledby="vuelta-titulo">
+      <h3 id="vuelta-titulo">Notas que enlazan aquí</h3>
+      <ul id="lista-vuelta"></ul>
+    </section>
   </dialog>
 
   <dialog id="dialogo-areas" aria-labelledby="areas-titulo">
@@ -60,6 +91,8 @@
     <div class="acciones"><button id="cerrar-areas" class="principal" type="button">Listo</button></div>
   </dialog>
 
+  <script src="vendor/markdown-it.min.js"></script>
+  <script src="markdown.js"></script>
   <script src="notas.js"></script>
   <script src="app.js"></script>
 </body>
