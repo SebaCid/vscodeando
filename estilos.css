@@ -46,7 +46,7 @@ input, select, textarea {
   position: sticky; top: 0; z-index: 1; display: grid; grid-template-columns: 200px minmax(0, 1fr) auto;
   gap: 32px; align-items: center; padding: 16px 32px; background: var(--fondo); border-bottom: 1px solid var(--linea);
 }
-h1 { font-size: 1.25rem; letter-spacing: -.01em; }
+h1 { display: flex; align-items: center; gap: 10px; font-size: 1.25rem; letter-spacing: -.01em; white-space: nowrap; }
 .cuerpo { display: grid; grid-template-columns: 200px minmax(0, 1fr); gap: 32px; padding: 24px 32px; }
 
 nav { align-self: start; position: sticky; top: 100px; }

@@ -37,6 +37,7 @@ HTML, CSS y JavaScript, sin dependencias ni compilación. Para una app de este t
 | `estilos.css` | Diseño para teléfono, computador y modo oscuro |
 | `notas.js` | Datos, guardado y búsqueda |
 | `app.js` | Lo que ocurre en la pantalla |
+| `img/` | Logo e iconos |
 
 ## Pruebas
 
