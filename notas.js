@@ -3,6 +3,8 @@
 (function (raiz) {
   'use strict';
 
+  const Bases = typeof module !== 'undefined' ? require('./bases.js') : raiz.Bases;
+
   const CLAVE = 'notas-por-area';
   const COLORES = 8;
   const AREAS_INICIALES = ['Personal', 'Trabajo o estudio', 'Salud', 'Finanzas', 'Hogar'];
@@ -47,6 +49,11 @@
         }
         return todo;
       });
+      if (linea === null) {
+        const prop = datos.bases.find((b) => b.id === nota.baseId)?.propiedades
+          .find((p) => p.tipo === 'enlace' && nota.valores?.[p.id] === id);
+        if (prop) linea = `En la propiedad ${prop.nombre}`;
+      }
       return linea === null ? [] : [{ nota, linea }];
     });
   }
@@ -68,12 +75,14 @@
         return {
           areas: AREAS_INICIALES.map((nombre, i) => ({ id: 'area-' + i, nombre, color: i })),
           notas: [],
+          bases: [],
         };
       }
       const datos = JSON.parse(guardado);
       if (!datos || !Array.isArray(datos.areas) || !Array.isArray(datos.notas)) {
         throw new Error('Los datos guardados no tienen el formato esperado.');
       }
+      datos.bases ??= []; // guardado antes de que existieran las bases
       return datos;
     }
 
@@ -95,12 +104,17 @@
 
     return {
       leer,
+      cambiar,
 
-      guardarNota({ id, areaId, titulo, texto }) {
+      // Una nota que pertenece a una base toma el área de la base.
+      guardarNota({ id, areaId, titulo, texto, baseId = '', valores = {} }) {
         titulo = titulo.trim();
         texto = texto.trim();
         if (!titulo && !texto) throw new Error('Escribe un título o un texto para guardar la nota.');
         return cambiar((datos) => {
+          const base = datos.bases.find((b) => b.id === baseId);
+          if (baseId && !base) throw new Error('Esa base ya no existe. Elige otra.');
+          if (base) areaId = base.areaId;
           if (areaId !== SIN_AREA.id && !datos.areas.some((a) => a.id === areaId)) {
             throw new Error('Esa área ya no existe. Elige otra.');
           }
@@ -113,6 +127,13 @@
           const anterior = nota.titulo;
           if (titulo && titulo !== anterior) validarTitulo(datos, titulo, nota.id);
           Object.assign(nota, { areaId, titulo, texto, editada: ahora });
+          if (base) {
+            nota.baseId = baseId;
+            for (const p of base.propiedades) if (p.id in valores) Bases.ponerValor(nota, p, valores[p.id]);
+          } else {
+            delete nota.baseId;
+            delete nota.valores;
+          }
           if (anterior && titulo && titulo !== anterior) renombrarEnlaces(datos, anterior, titulo);
           return nota;
         });
@@ -155,6 +176,7 @@
       quitarArea(id) {
         cambiar((datos) => {
           if (datos.notas.some((n) => n.areaId === id)) throw new Error('Esta área todavía tiene notas.');
+          if (datos.bases.some((b) => b.areaId === id)) throw new Error('Esta área todavía tiene bases.');
           if (datos.areas.length === 1) throw new Error('Necesitas al menos un área.');
           datos.areas = datos.areas.filter((a) => a.id !== id);
         });
@@ -185,14 +207,16 @@
   }
 
   // Encuentra las notas que contienen todas las palabras, sin distinguir tildes
-  // ni mayúsculas, en el título, el texto o el nombre del área.
+  // ni mayúsculas, en el título, el texto, el área, la base o las propiedades.
   function buscarNotas(datos, { consulta = '', areaId = null } = {}) {
     const palabras = normalizar(consulta).split(/\s+/).filter(Boolean);
     const nombres = new Map([SIN_AREA, ...datos.areas].map((a) => [a.id, a.nombre]));
     return datos.notas
       .filter((n) => areaId === null || n.areaId === areaId)
       .filter((n) => {
-        const contenido = normalizar([n.titulo, n.texto, nombres.get(n.areaId)].join('\n'));
+        const base = datos.bases.find((b) => b.id === n.baseId);
+        const propiedades = base ? [base.nombre, ...base.propiedades.map((p) => Bases.textoDe(datos, n, p))] : [];
+        const contenido = normalizar([n.titulo, n.texto, nombres.get(n.areaId), ...propiedades].join('\n'));
         return palabras.every((p) => contenido.includes(p));
       })
       .sort((a, b) => b.editada - a.editada);

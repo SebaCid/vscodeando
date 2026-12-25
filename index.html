@@ -18,17 +18,42 @@
   </header>
 
   <div class="cuerpo">
-    <nav aria-label="Áreas">
-      <ul id="areas"></ul>
-      <button id="editar-areas" class="discreto" type="button">Editar áreas</button>
+    <nav aria-label="Áreas y bases de datos">
+      <div class="grupo">
+        <ul id="areas" aria-label="Áreas"></ul>
+        <button id="editar-areas" class="discreto" type="button">Editar áreas</button>
+      </div>
+      <div class="grupo">
+        <h2 id="bases-titulo">Bases de datos</h2>
+        <ul id="bases" aria-labelledby="bases-titulo"></ul>
+        <button id="nueva-base" class="discreto" type="button">+ Nueva base</button>
+      </div>
     </nav>
     <main>
       <p id="error" class="error" role="alert" hidden></p>
-      <p id="resumen" role="status"></p>
-      <ul id="notas"></ul>
-      <div id="vacio" hidden>
-        <p id="vacio-texto"></p>
-        <button id="vacio-accion" type="button"></button>
+      <div id="zona-notas">
+        <p id="resumen" role="status"></p>
+        <ul id="notas"></ul>
+        <div id="vacio" hidden>
+          <p id="vacio-texto"></p>
+          <button id="vacio-accion" type="button"></button>
+        </div>
+      </div>
+      <div id="zona-base" hidden>
+        <div class="base-cabecera">
+          <h2 id="base-nombre"></h2>
+          <button id="base-ajustes" type="button">Propiedades</button>
+        </div>
+        <div class="base-vistas">
+          <div id="vistas" role="group" aria-label="Vistas"></div>
+          <button id="vista-nueva" class="discreto" type="button">+ Vista</button>
+        </div>
+        <div class="base-cabecera">
+          <p id="base-resumen" role="status"></p>
+          <button id="vista-ajustes" type="button">Filtrar y ajustar</button>
+        </div>
+        <p id="base-aviso" class="error" role="alert" hidden></p>
+        <div id="vista"></div>
       </div>
     </main>
   </div>
@@ -36,8 +61,12 @@
   <dialog id="editor" aria-labelledby="editor-titulo">
     <form id="form-nota">
       <h2 id="editor-titulo">Nueva nota</h2>
-      <label>Área <select id="nota-area"></select></label>
+      <div class="par">
+        <label>Área <select id="nota-area"></select></label>
+        <label>Base de datos <select id="nota-base"></select></label>
+      </div>
       <label>Título <input id="nota-titulo" maxlength="200" autocomplete="off"></label>
+      <div id="nota-propiedades"></div>
       <div class="crece">
         <label for="nota-texto">Nota</label>
         <div id="formato" role="toolbar" aria-label="Formato">
@@ -71,6 +100,7 @@
     <p id="lector-error" class="error" role="alert" hidden></p>
     <article>
       <h2 id="lector-titulo" tabindex="-1"></h2>
+      <dl id="lector-propiedades"></dl>
       <div id="lector-texto" class="markdown"></div>
     </article>
     <section id="vuelta" aria-labelledby="vuelta-titulo">
@@ -81,7 +111,7 @@
 
   <dialog id="dialogo-areas" aria-labelledby="areas-titulo">
     <h2 id="areas-titulo">Editar áreas</h2>
-    <p class="ayuda">Solo puedes quitar un área cuando no tiene notas.</p>
+    <p class="ayuda">Solo puedes quitar un área cuando no tiene notas ni bases.</p>
     <ul id="lista-areas"></ul>
     <form id="form-area">
       <input id="area-nueva" maxlength="40" placeholder="Nombre del área" aria-label="Nombre del área nueva" autocomplete="off">
@@ -91,9 +121,49 @@
     <div class="acciones"><button id="cerrar-areas" class="principal" type="button">Listo</button></div>
   </dialog>
 
+  <dialog id="dialogo-vista" aria-labelledby="vista-titulo">
+    <h2 id="vista-titulo">Ajustar vista</h2>
+    <div id="vista-opciones"></div>
+    <p id="vista-error" class="error" role="alert" hidden></p>
+    <div class="acciones">
+      <button id="vista-quitar" class="peligro" type="button">Quitar vista</button>
+      <button id="vista-cerrar" class="principal" type="button">Listo</button>
+    </div>
+  </dialog>
+
+  <dialog id="dialogo-base" aria-labelledby="base-titulo">
+    <form id="form-base">
+      <h2 id="base-titulo"></h2>
+      <p id="base-ayuda" class="ayuda">Cada entrada es una nota con propiedades. La base parte con un estado y una fecha, y puedes cambiarlos después.</p>
+      <div class="par">
+        <label>Nombre <input id="base-campo-nombre" maxlength="60" autocomplete="off"></label>
+        <label>Área <select id="base-campo-area"></select></label>
+      </div>
+      <fieldset id="base-propiedades">
+        <legend>Propiedades</legend>
+        <ul id="lista-propiedades"></ul>
+        <div class="fila nueva-propiedad">
+          <input id="prop-nombre" placeholder="Nueva propiedad" aria-label="Nombre de la propiedad nueva" maxlength="60" autocomplete="off">
+          <select id="prop-tipo" aria-label="Tipo de la propiedad nueva"></select>
+          <button id="prop-agregar" type="button">Agregar</button>
+        </div>
+      </fieldset>
+      <p id="base-error" class="error" role="alert" hidden></p>
+      <div class="acciones">
+        <button id="base-borrar" class="peligro" type="button">Borrar base</button>
+        <button id="base-cancelar" type="button">Cancelar</button>
+        <button id="base-guardar" class="principal" type="submit"></button>
+      </div>
+    </form>
+  </dialog>
+
+  <datalist id="titulos"></datalist>
+
   <script src="vendor/markdown-it.min.js"></script>
   <script src="markdown.js"></script>
+  <script src="bases.js"></script>
   <script src="notas.js"></script>
   <script src="app.js"></script>
+  <script src="vistas.js"></script>
 </body>
 </html>

@@ -3,8 +3,10 @@
 const $ = (id) => document.getElementById(id);
 const almacen = Notas.crearAlmacen(localStorage);
 
-let datos = { areas: [], notas: [] };
+let datos = { areas: [], notas: [], bases: [] };
 let areaActiva = null; // null = todas; '' = sin clasificar
+let baseActiva = null; // base abierta; si hay una, manda sobre areaActiva
+let valoresEditor = {}; // propiedades de la nota que se está editando
 let notaAbierta = null; // null = nota nueva
 let camino = []; // ids de las notas abiertas al seguir enlaces; la última es la visible
 let inicial = ''; // contenido del editor al abrirlo
@@ -43,33 +45,45 @@ function pintar() {
     datos = almacen.leer();
   } catch {
     mostrarError('error', 'No se pudieron leer las notas guardadas en este navegador. No se ha borrado ni cambiado nada.');
-    $('nueva').disabled = $('editar-areas').disabled = true;
+    $('nueva').disabled = $('editar-areas').disabled = $('nueva-base').disabled = true;
     return;
   }
   if (!buscarArea(areaActiva) || (areaActiva === '' && !contar(''))) areaActiva = null;
+  if (!datos.bases.some((b) => b.id === baseActiva)) baseActiva = null;
+  $('titulos').replaceChildren(...datos.notas.filter((n) => n.titulo).map((n) => crear('option', { value: n.titulo })));
   pintarAreas();
-  pintarNotas();
+  pintarContenido();
   if ($('lector').open) pintarLector();
 }
 
+function pintarContenido() {
+  $('zona-notas').hidden = baseActiva !== null;
+  $('zona-base').hidden = baseActiva === null;
+  if (baseActiva === null) pintarNotas();
+  else pintarBase();
+}
+
 function pintarAreas() {
-  const boton = (id, nombre, color, cantidad) => {
+  const fila = (tipo, id, nombre, color, cantidad) => {
     const b = crear('button', { type: 'button', className: 'area' },
       crear('span', { className: 'punto' }), crear('span', { className: 'nombre', textContent: nombre }),
       crear('span', { className: 'cantidad', textContent: cantidad }));
     if (color !== undefined) b.dataset.color = color;
-    b.setAttribute('aria-pressed', areaActiva === id);
+    b.dataset.clave = tipo + id;
+    b.setAttribute('aria-pressed', tipo === 'base' ? baseActiva === id : baseActiva === null && areaActiva === id);
     b.onclick = () => {
-      areaActiva = id;
-      for (const otro of $('areas').querySelectorAll('button')) otro.setAttribute('aria-pressed', otro === b);
-      pintarNotas();
+      baseActiva = tipo === 'base' ? id : null;
+      if (tipo === 'area') areaActiva = id;
+      pintar();
     };
     return crear('li', {}, b);
   };
-  $('areas').replaceChildren(
-    boton(null, 'Todas', undefined, datos.notas.length),
-    ...datos.areas.map((a) => boton(a.id, a.nombre, a.color, contar(a.id))),
-    ...(contar('') ? [boton('', Notas.SIN_AREA.nombre, undefined, contar(''))] : []));
+  repintar($('areas'),
+    fila('area', null, 'Todas', undefined, datos.notas.length),
+    ...datos.areas.map((a) => fila('area', a.id, a.nombre, a.color, contar(a.id))),
+    contar('') && fila('area', '', Notas.SIN_AREA.nombre, undefined, contar('')));
+  repintar($('bases'), ...datos.bases.map((b) =>
+    fila('base', b.id, b.nombre, buscarArea(b.areaId)?.color, datos.notas.filter((n) => n.baseId === b.id).length)));
 }
 
 // Título y texto sin marcas de Markdown. Se recuerda para no repetirlo en cada búsqueda.
@@ -146,6 +160,7 @@ function pintarLector() {
   if (area.color === undefined) delete $('lector-area').dataset.color;
   else $('lector-area').dataset.color = area.color;
   $('lector-titulo').textContent = nota.titulo || 'Sin título';
+  $('lector-propiedades').replaceChildren(...leerPropiedades(nota));
   // Markdown.aHtml escapa el HTML que venga dentro de la nota.
   $('lector-texto').innerHTML = Markdown.aHtml(nota.texto, (d) => !!Notas.resolverEnlace(datos, d, nota.id).nota);
 
@@ -171,7 +186,7 @@ $('lector-texto').onclick = (e) => {
     e.preventDefault();
     if (enlace.dataset.etiqueta) {
       cerrarLector();
-      areaActiva = null;
+      areaActiva = baseActiva = null;
       $('buscador').value = enlace.dataset.etiqueta;
       pintar();
       return;
@@ -179,7 +194,7 @@ $('lector-texto').onclick = (e) => {
     const actual = datos.notas.find((n) => n.id === camino.at(-1));
     const { titulo, seccion, nota } = Notas.resolverEnlace(datos, enlace.dataset.destino, actual.id);
     if (nota) abrirNota(nota.id, seccion);
-    else abrirEditor(null, { titulo, areaId: actual.areaId });
+    else abrirEditor(null, { titulo, areaId: actual.areaId, baseId: '' });
   } else if (e.target.matches('[data-linea]')) {
     const { linea } = e.target.dataset;
     intentar('lector-error', () => almacen.alternarTarea(camino.at(-1), Number(linea)));
@@ -194,15 +209,21 @@ $('lector').addEventListener('close', () => { camino = []; });
 
 // --- Editor de notas ---
 
-const contenidoEditor = () => JSON.stringify([$('nota-area').value, $('nota-titulo').value, $('nota-texto').value]);
+const contenidoEditor = () => JSON.stringify([$('nota-area').value, $('nota-base').value, valoresEditor, $('nota-titulo').value, $('nota-texto').value]);
 
 // Se abre encima del lector, así que al cerrarlo se vuelve a la nota que se leía.
-function abrirEditor(nota, { titulo = '', areaId = areaActiva ?? '' } = {}) {
+function abrirEditor(nota, { titulo = '', areaId = areaActiva ?? '', baseId = baseActiva ?? '', valores = {} } = {}) {
   notaAbierta = nota;
   $('editor-titulo').textContent = nota ? 'Editar nota' : 'Nueva nota';
   $('nota-area').replaceChildren(
     ...[Notas.SIN_AREA, ...datos.areas].map((a) => crear('option', { value: a.id, textContent: a.nombre })));
   $('nota-area').value = nota ? nota.areaId : areaId;
+  $('nota-base').replaceChildren(crear('option', { value: '', textContent: 'Ninguna' }),
+    ...datos.bases.map((b) => crear('option', { value: b.id, textContent: b.nombre })));
+  $('nota-base').value = nota ? nota.baseId ?? '' : baseId;
+  $('nota-base').parentElement.hidden = !datos.bases.length;
+  valoresEditor = { ...nota?.valores, ...valores };
+  pintarCamposBase();
   $('nota-titulo').value = nota ? nota.titulo : titulo;
   $('nota-texto').value = nota ? nota.texto : '';
   $('borrar').hidden = !nota;
@@ -213,11 +234,20 @@ function abrirEditor(nota, { titulo = '', areaId = areaActiva ?? '' } = {}) {
   (nota || titulo ? $('nota-texto') : $('nota-titulo')).focus();
 }
 
+// Una nota de una base usa el área de la base.
+function pintarCamposBase() {
+  const base = datos.bases.find((b) => b.id === $('nota-base').value);
+  $('nota-area').disabled = !!base;
+  if (base) $('nota-area').value = base.areaId;
+  $('nota-propiedades').replaceChildren(...(base ? camposPropiedades(base, valoresEditor) : []));
+}
+$('nota-base').onchange = pintarCamposBase;
+
 function cerrarEditor() {
   if (contenidoEditor() === inicial || confirm('¿Descartar los cambios de esta nota?')) $('editor').close();
 }
 
-$('nueva').onclick = () => abrirEditor(null);
+$('nueva').onclick = () => nuevaNota();
 $('cancelar').onclick = cerrarEditor;
 // Escape: se intercepta la tecla porque el evento «cancel» no siempre se puede detener.
 $('editor').addEventListener('keydown', (e) => {
@@ -228,14 +258,22 @@ $('editor').addEventListener('cancel', (e) => { e.preventDefault(); cerrarEditor
 $('form-nota').onsubmit = (e) => {
   e.preventDefault();
   const areaId = $('nota-area').value;
+  const baseId = $('nota-base').value;
+  const propiedades = datos.bases.find((b) => b.id === baseId)?.propiedades ?? [];
   let nota;
   const guardada = intentar('editor-error', () => { nota = almacen.guardarNota({
     id: notaAbierta?.id, areaId, titulo: $('nota-titulo').value, texto: $('nota-texto').value,
+    baseId, valores: Object.fromEntries(propiedades.map((p) => [p.id, valoresEditor[p.id] ?? ''])),
   }); });
   if (!guardada) return;
   $('editor').close();
   // Que la nota recién guardada quede a la vista.
-  if (areaActiva !== null && areaActiva !== areaId) areaActiva = areaId;
+  if (baseActiva !== null) {
+    if (baseActiva !== baseId && !$('lector').open) {
+      baseActiva = baseId || null;
+      areaActiva = null;
+    }
+  } else if (areaActiva !== null && areaActiva !== areaId) areaActiva = areaId;
   if (!notaAbierta) $('buscador').value = '';
   pintar();
   if ($('lector').open) abrirNota(nota.id);
@@ -387,7 +425,7 @@ function pintarListaAreas() {
     };
     const quitar = crear('button', { type: 'button', textContent: 'Quitar' });
     quitar.setAttribute('aria-label', `Quitar el área ${a.nombre}`);
-    quitar.disabled = datos.areas.length === 1 || contar(a.id) > 0;
+    quitar.disabled = datos.areas.length === 1 || contar(a.id) > 0 || datos.bases.some((b) => b.areaId === a.id);
     quitar.onclick = () => {
       intentar('areas-error', () => almacen.quitarArea(a.id));
       pintar();
@@ -414,7 +452,6 @@ $('form-area').onsubmit = (e) => {
   pintarListaAreas();
 };
 
-$('buscador').oninput = pintarNotas;
+$('buscador').oninput = pintarContenido;
 window.addEventListener('storage', pintar); // cambios hechos en otra pestaña
-
-pintar();
+document.addEventListener('DOMContentLoaded', pintar); // cuando ya cargó vistas.js

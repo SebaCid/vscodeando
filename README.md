@@ -1,6 +1,6 @@
 # Segundo cerebro
 
-App web para tomar notas y organizarlas por áreas de la vida. Funciona en teléfono y computador.
+App web para tomar notas, enlazarlas y organizarlas por áreas de la vida y en bases de datos. Funciona en teléfono y computador.
 
 Permite crear, editar y borrar notas, asignar cada una a un área (o dejarla en «Sin clasificar»), cambiar las áreas y encontrar notas con un buscador que no distingue tildes ni mayúsculas.
 
@@ -23,6 +23,17 @@ Para conectar ideas al estilo Zettelkasten:
 - Al cambiar el título de una nota se actualizan sus enlaces. Por eso los títulos no se repiten ni llevan `# | ^ : [ ] / \ %%`.
 
 El HTML escrito en una nota se muestra como texto y no se ejecuta. Todavía no se incrustan notas (`![[Nota]]` se ve como enlace) ni se enlaza a párrafos.
+
+## Bases de datos
+
+Una base reúne notas que comparten propiedades, como en Notion. Cada entrada es una nota normal, así que también lleva texto, enlaces y tareas, y aparece en el buscador.
+
+- **Propiedades:** texto, número, selección, selección múltiple, fecha, casilla, enlace web y enlace a nota.
+- **Vistas:** tabla (se edita en la misma celda), kanban, calendario, lista y gráfico. Cada base parte con las cinco y puedes agregar más.
+- **Gráficos:** barras, línea por mes y proporción. Cuentan entradas o suman una propiedad numérica.
+- Cada vista guarda sus filtros, su orden y las propiedades que muestra. Cambiar una vista nunca cambia las notas.
+
+Una nota pertenece a una sola base y toma su área. Si borras una base, sus notas se conservan sin esas propiedades.
 
 ## Cómo ejecutarla
 
@@ -56,8 +67,10 @@ HTML, CSS y JavaScript, sin compilación. Para una app de este tamaño basta con
 | `index.html` | Estructura de la pantalla |
 | `estilos.css` | Diseño para teléfono, computador y modo oscuro |
 | `notas.js` | Datos, guardado, búsqueda y enlaces |
+| `bases.js` | Propiedades, filtros, orden y datos de los gráficos |
 | `markdown.js` | Conversión de Markdown y sintaxis de Obsidian |
-| `app.js` | Lo que ocurre en la pantalla |
+| `app.js` | Pantallas de notas, lectura y áreas |
+| `vistas.js` | Pantallas de las bases y sus vistas |
 | `img/` | Logo e iconos |
 
 ## Pruebas
