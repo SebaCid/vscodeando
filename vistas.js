@@ -55,9 +55,8 @@ function ficha(opcion) {
 
 // --- Valores de las propiedades ---
 
-// Control para editar un valor. evento es «input» en el editor de notas, para no
-// perder nada, y «change» en la tabla, para guardar al terminar de escribir.
-function controlValor(prop, valor, alCambiar, { clave, evento = 'change', etiqueta = prop.nombre } = {}) {
+// Control para editar un valor. Avisa del cambio al terminar de escribir.
+function controlValor(prop, valor, alCambiar, { clave, etiqueta = prop.nombre } = {}) {
   const opciones = prop.opciones ?? [];
   if (prop.tipo === 'seleccion') {
     return desplegable([['', '—'], ...opciones.map((o) => [o.id, o.nombre])], valor, alCambiar, { clave, etiqueta });
@@ -97,7 +96,6 @@ function controlValor(prop, valor, alCambiar, { clave, evento = 'change', etique
   }
   if (prop.tipo === 'enlace') {
     i.setAttribute('list', 'titulos');
-    if (evento === 'input') i.placeholder = 'Título de una nota';
     i.value = notaPorId(valor)?.titulo ?? '';
     i.oninput = () => i.setCustomValidity('');
     i.onchange = () => {
@@ -112,10 +110,7 @@ function controlValor(prop, valor, alCambiar, { clave, evento = 'change', etique
   if (prop.tipo === 'fecha') Object.assign(i, { type: 'date', max: '9999-12-31' });
   if (prop.tipo === 'url') i.inputMode = 'url';
   i.value = valor ?? '';
-  i.addEventListener(evento, () => {
-    if (i.validity.valid) alCambiar(i.value);
-    else if (evento === 'change') i.reportValidity();
-  });
+  i.onchange = () => { if (i.reportValidity()) alCambiar(i.value); };
   return i;
 }
 
@@ -139,8 +134,8 @@ function mostrarValor(nota, prop, soloTexto) {
 }
 
 function guardarValor(nota, prop, valor) {
-  intentar('base-aviso', () => almacen.cambiar((d) => Bases.cambiarValor(d, nota.id, prop.id, valor)));
-  setTimeout(pintar); // después de que el foco pase al campo siguiente
+  intentar(camino.length ? 'lector-error' : 'base-aviso', () => almacen.cambiar((d) => Bases.cambiarValor(d, nota.id, prop.id, valor)));
+  pintarLuego();
 }
 
 // --- Vista abierta ---
@@ -177,7 +172,7 @@ function sinNotas(b, v, notas) {
   if (notas.length) return null;
   const vacia = !datos.notas.some((n) => n.baseId === b.id);
   return crear('p', { className: 'sin-notas', textContent: vacia
-    ? 'Esta base está vacía. Agrega la primera entrada con «Nueva nota».' : 'Ninguna entrada coincide con los filtros o la búsqueda.' });
+    ? 'Esta base está vacía. Agrega la primera entrada con «+ Entrada».' : 'Ninguna entrada coincide con los filtros o la búsqueda.' });
 }
 
 function faltaPropiedad(b, tipo) {
@@ -211,7 +206,7 @@ function verKanban(b, v, notas, visibles) {
     const col = crear('section', { className: 'columna' },
       crear('header', {}, opcion ? ficha(opcion) : crear('span', { className: 'ficha', textContent: nombre }),
         crear('span', { className: 'cantidad', textContent: suyas.length }),
-        boton('+', () => nuevaNota({ [prop.id]: opcion?.id ?? '' }), { etiqueta: `Nueva nota en ${nombre}`, clave: `mas${opcion?.id}` })),
+        boton('+', () => nuevaEntrada({ [prop.id]: opcion?.id ?? '' }), { etiqueta: `Nueva entrada en ${nombre}`, clave: `mas${opcion?.id}` })),
       ...suyas.map((n) => {
         const mover = desplegable([...prop.opciones.map((o) => [o.id, o.nombre]), ['', 'Sin valor']], opcion?.id,
           (valor) => guardarValor(n, prop, valor), { clave: `m${n.id}`, etiqueta: `Mover ${tituloDe(n)} a otra columna` });
@@ -264,7 +259,7 @@ function verCalendario(b, v, notas, visibles) {
     if (dia < 1 || dia > cuantos) return crear('div', { className: 'dia fuera' });
     const iso = `${mes}-${String(dia).padStart(2, '0')}`;
     const celda = crear('div', { className: 'dia' },
-      boton(dia, () => nuevaNota({ [prop.id]: iso }), { clave: iso, etiqueta: `Nueva nota el ${fecha(aFecha(iso))}` }),
+      boton(dia, () => nuevaEntrada({ [prop.id]: iso }), { clave: iso, etiqueta: `Nueva entrada el ${fecha(aFecha(iso))}` }),
       ...notas.filter((n) => n.valores?.[prop.id] === iso).map((n) => {
         const e = abrirDesde(n, 'c');
         const color = colorDe(n);
@@ -407,14 +402,13 @@ function graficoLinea(marco, grupos) {
 }
 
 window.addEventListener('resize', () => {
-  if (baseActual() && vistaActual().tipo === 'grafico') pintarBase();
+  if (!camino.length && baseActual() && vistaActual().tipo === 'grafico') pintarBase();
 });
 
 // --- Nueva entrada: parte con los valores que piden los filtros de la vista ---
 
-function nuevaNota(valores = {}) {
+function nuevaEntrada(valores = {}) {
   const b = baseActual();
-  if (!b) return abrirEditor(null);
   const previos = {};
   for (const f of vistaActual().filtros) {
     const p = b.propiedades.find((x) => x.id === f.prop);
@@ -422,8 +416,10 @@ function nuevaNota(valores = {}) {
     if (f.cond === 'es') previos[p.id] = f.valor;
     if (f.cond === 'contiene' && p.tipo === 'multiple') previos[p.id] = [f.valor];
   }
-  abrirEditor(null, { valores: { ...previos, ...valores } });
+  nuevaNota({ baseId: b.id, valores: { ...previos, ...valores } });
 }
+
+$('nueva-entrada').onclick = () => nuevaEntrada();
 
 // --- Ajustes de la vista ---
 
@@ -528,14 +524,13 @@ $('vista-quitar').onclick = () => {
   pintar();
 };
 
-// --- Base: nombre, área y propiedades ---
+// --- Base: nombre, carpeta y propiedades ---
 
 function abrirDialogoBase(b, tipo = 'texto') {
   mostrarError('base-error', '');
   $('base-titulo').textContent = b ? `Base ${b.nombre}` : 'Nueva base de datos';
   $('base-campo-nombre').value = b ? b.nombre : '';
-  $('base-campo-area').replaceChildren(...[...datos.areas, Notas.SIN_AREA].map((a) => crear('option', { value: a.id, textContent: a.nombre })));
-  $('base-campo-area').value = b ? b.areaId : areaActiva ?? datos.areas[0].id;
+  llenarCarpetas($('base-campo-carpeta'), b ? b.carpetaId : carpetaAbierta());
   $('base-propiedades').hidden = $('base-borrar').hidden = !b;
   $('base-ayuda').hidden = !!b;
   $('base-cancelar').hidden = !!b;
@@ -626,15 +621,14 @@ $('prop-nombre').onkeydown = (e) => {
 $('form-base').onsubmit = (e) => {
   e.preventDefault();
   const { id } = $('dialogo-base').dataset;
-  const base = { nombre: $('base-campo-nombre').value, areaId: $('base-campo-area').value };
+  const base = { nombre: $('base-campo-nombre').value, carpetaId: $('base-campo-carpeta').value || null };
   let nueva;
   if (!intentar('base-error', () => { nueva = almacen.cambiar((d) => (id ? Bases.editarBase(d, id, base) : Bases.crearBase(d, base))); })) return;
   $('dialogo-base').close();
-  if (nueva) {
-    baseActiva = nueva.id;
-    $('buscador').value = '';
-  }
   pintar();
+  mostrarEnMenu(base.carpetaId);
+  if (nueva) irA({ baseId: nueva.id });
+  else pintarMenu();
 };
 $('base-cancelar').onclick = () => $('dialogo-base').close();
 $('base-borrar').onclick = () => {
@@ -646,27 +640,36 @@ $('base-borrar').onclick = () => {
   baseActiva = null;
   pintar();
 };
-$('nueva-base').onclick = () => abrirDialogoBase(null);
 $('base-ajustes').onclick = () => abrirDialogoBase(baseActual());
 
 // --- Propiedades dentro de una nota ---
 
-// Campos del editor de notas. valores se va actualizando mientras se escribe.
-function camposPropiedades(base, valores) {
-  return base.propiedades.map((p) => {
-    const control = controlValor(p, valores[p.id], (v) => { valores[p.id] = v; }, { evento: 'input', clave: `e${p.id}` });
-    return p.tipo === 'multiple'
-      ? crear('div', { className: 'campo' }, crear('span', { textContent: p.nombre }), control)
-      : crear('label', { className: 'campo' }, crear('span', { textContent: p.nombre }), control);
-  });
-}
-
-// Ficha de propiedades al leer una nota.
-function leerPropiedades(nota) {
+// Las propiedades se editan igual al leer y al escribir, y se guardan enseguida.
+function camposPropiedades(nota) {
   const base = datos.bases.find((b) => b.id === nota.baseId);
-  if (!base) return [];
-  const ir = boton(base.nombre, () => { cerrarLector(); baseActiva = base.id; $('buscador').value = ''; pintar(); }, { clase: 'como-enlace' });
-  return [['Base', ir], ...base.propiedades.map((p) => [p.nombre, mostrarValor(nota, p)])]
-    .filter(([, valor]) => valor)
-    .map(([nombre, valor]) => crear('div', {}, crear('dt', { textContent: nombre }), crear('dd', {}, valor)));
+  const filas = [];
+  if (edicion && datos.bases.length) {
+    filas.push(['Base', desplegable([['', 'Ninguna'], ...datos.bases.map((b) => [b.id, b.nombre])], nota.baseId, (id) => {
+      const enUso = Object.keys(nota.valores ?? {}).length;
+      if (enUso && !confirm('Al cambiar de base, la nota pierde los valores de sus propiedades. ¿Continuar?')) return pintar();
+      guardarEdicion(true);
+      const { titulo, texto, carpetaId } = notaPorId(nota.id);
+      intentar('lector-error', () => almacen.guardarNota({ id: nota.id, titulo, texto, carpetaId, baseId: id }));
+      pintar();
+    }, { clave: 'base', etiqueta: 'Base' })]);
+  } else if (base) {
+    filas.push(['Base', boton(base.nombre, () => irA({ baseId: base.id }), { clase: 'como-enlace', clave: 'base' })]);
+  }
+  for (const p of base?.propiedades ?? []) {
+    const control = controlValor(p, nota.valores?.[p.id], (v) => guardarValor(nota, p, v), { clave: p.id });
+    // Los enlaces además se pueden abrir.
+    const abrir = (p.tipo === 'url' || p.tipo === 'enlace') && mostrarValor(nota, p);
+    if (abrir && abrir.tagName !== 'SPAN') {
+      abrir.textContent = 'Abrir';
+      abrir.setAttribute('aria-label', `Abrir ${p.nombre}`);
+    }
+    filas.push([p.nombre, control, abrir]);
+  }
+  return filas.map(([nombre, control, abrir]) => crear('div', { className: 'campo' },
+    crear('span', { textContent: nombre }), crear('div', {}, control, ...(abrir && abrir.tagName !== 'SPAN' ? [abrir] : []))));
 }

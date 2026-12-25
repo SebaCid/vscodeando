@@ -3,13 +3,11 @@
 const $ = (id) => document.getElementById(id);
 const almacen = Notas.crearAlmacen(localStorage);
 
-let datos = { areas: [], notas: [], bases: [] };
-let areaActiva = null; // null = todas; '' = sin clasificar
-let baseActiva = null; // base abierta; si hay una, manda sobre areaActiva
-let valoresEditor = {}; // propiedades de la nota que se está editando
-let notaAbierta = null; // null = nota nueva
-let camino = []; // ids de las notas abiertas al seguir enlaces; la última es la visible
-let inicial = ''; // contenido del editor al abrirlo
+let datos = { carpetas: [], notas: [], bases: [] };
+let carpetaActiva = null; // null = todas las notas
+let baseActiva = null; // base abierta; si hay una, manda sobre carpetaActiva
+let camino = []; // ids de las notas abiertas al seguir enlaces; la última es la que se lee
+let edicion = null; // { id, nueva } de la nota que se edita; null = lectura
 
 function crear(etiqueta, props = {}, ...hijos) {
   const el = Object.assign(document.createElement(etiqueta), props);
@@ -35,55 +33,60 @@ function intentar(idError, accion) {
   }
 }
 
-const buscarArea = (id) => [Notas.SIN_AREA, ...datos.areas].find((a) => a.id === id);
-const contar = (id) => datos.notas.filter((n) => n.areaId === id).length;
 const fecha = (ms) => new Date(ms).toLocaleDateString('es', { day: 'numeric', month: 'short', year: 'numeric' });
 const plural = (n) => (n === 1 ? '1 nota' : `${n} notas`);
 
 function pintar() {
+  porPintar = false;
   try {
     datos = almacen.leer();
   } catch {
     mostrarError('error', 'No se pudieron leer las notas guardadas en este navegador. No se ha borrado ni cambiado nada.');
-    $('nueva').disabled = $('editar-areas').disabled = $('nueva-base').disabled = true;
+    for (const b of document.querySelectorAll('.barra button, #menu button, #menu-nuevo button')) b.disabled = true;
     return;
   }
-  if (!buscarArea(areaActiva) || (areaActiva === '' && !contar(''))) areaActiva = null;
+  if (!Carpetas.buscar(datos, carpetaActiva)) carpetaActiva = null;
   if (!datos.bases.some((b) => b.id === baseActiva)) baseActiva = null;
+  camino = camino.filter((id) => datos.notas.some((n) => n.id === id));
+  if (edicion && camino.at(-1) !== edicion.id) edicion = null;
   $('titulos').replaceChildren(...datos.notas.filter((n) => n.titulo).map((n) => crear('option', { value: n.titulo })));
-  pintarAreas();
+  pintarMenu();
   pintarContenido();
-  if ($('lector').open) pintarLector();
+}
+
+// Un campo se guarda al salir de él, y a veces se sale pulsando otro control.
+// Si se repintara en ese momento, el control cambiaría a mitad del toque y el
+// toque se perdería: se espera a que termine.
+let pulsado = null;
+let porPintar = false;
+
+function pintarLuego() {
+  porPintar = true;
+  setTimeout(() => { if (porPintar && !pulsado) pintar(); });
+}
+
+function soltar() {
+  pulsado = null;
+  if (porPintar) pintarLuego();
+}
+
+document.addEventListener('mousedown', (e) => { pulsado = e.target; }, true);
+// Una lista desplegable sigue abierta al soltar: termina al elegir o al salir.
+document.addEventListener('mouseup', () => { if (pulsado?.tagName !== 'SELECT') soltar(); }, true);
+document.addEventListener('dragend', soltar, true);
+for (const tipo of ['change', 'focusout']) {
+  document.addEventListener(tipo, (e) => { if (e.target === pulsado) soltar(); }, true);
 }
 
 function pintarContenido() {
-  $('zona-notas').hidden = baseActiva !== null;
-  $('zona-base').hidden = baseActiva === null;
-  if (baseActiva === null) pintarNotas();
+  const leyendo = camino.length > 0;
+  document.body.classList.toggle('editando', !!edicion);
+  $('lector').hidden = !leyendo;
+  $('zona-notas').hidden = leyendo || baseActiva !== null;
+  $('zona-base').hidden = leyendo || baseActiva === null;
+  if (leyendo) pintarLector();
+  else if (baseActiva === null) pintarNotas();
   else pintarBase();
-}
-
-function pintarAreas() {
-  const fila = (tipo, id, nombre, color, cantidad) => {
-    const b = crear('button', { type: 'button', className: 'area' },
-      crear('span', { className: 'punto' }), crear('span', { className: 'nombre', textContent: nombre }),
-      crear('span', { className: 'cantidad', textContent: cantidad }));
-    if (color !== undefined) b.dataset.color = color;
-    b.dataset.clave = tipo + id;
-    b.setAttribute('aria-pressed', tipo === 'base' ? baseActiva === id : baseActiva === null && areaActiva === id);
-    b.onclick = () => {
-      baseActiva = tipo === 'base' ? id : null;
-      if (tipo === 'area') areaActiva = id;
-      pintar();
-    };
-    return crear('li', {}, b);
-  };
-  repintar($('areas'),
-    fila('area', null, 'Todas', undefined, datos.notas.length),
-    ...datos.areas.map((a) => fila('area', a.id, a.nombre, a.color, contar(a.id))),
-    contar('') && fila('area', '', Notas.SIN_AREA.nombre, undefined, contar('')));
-  repintar($('bases'), ...datos.bases.map((b) =>
-    fila('base', b.id, b.nombre, buscarArea(b.areaId)?.color, datos.notas.filter((n) => n.baseId === b.id).length)));
 }
 
 // Título y texto sin marcas de Markdown. Se recuerda para no repetirlo en cada búsqueda.
@@ -99,36 +102,35 @@ function resumen(nota) {
 
 function pintarNotas() {
   const consulta = $('buscador').value.trim();
-  const area = buscarArea(areaActiva);
-  const encontradas = Notas.buscarNotas(datos, { consulta, areaId: areaActiva });
+  const lugar = carpetaActiva && Carpetas.nombreRuta(datos, carpetaActiva);
+  const encontradas = Notas.buscarNotas(datos, { consulta, carpetaId: carpetaActiva });
 
   $('resumen').textContent = encontradas.length
-    ? plural(encontradas.length) + (area ? ` en ${area.nombre}` : '') + (consulta ? ` con «${consulta}»` : '') : '';
+    ? plural(encontradas.length) + (lugar ? ` en ${lugar}` : '') + (consulta ? ` con «${consulta}»` : '') : '';
 
   $('notas').replaceChildren(...encontradas.map((n) => {
-    const suArea = buscarArea(n.areaId);
     const { titulo, texto, tareas } = resumen(n);
     const b = crear('button', { type: 'button', className: 'nota' },
       crear('span', { className: 'nota-titulo', textContent: titulo }),
       crear('span', { className: 'nota-texto', textContent: texto }),
       crear('span', { className: 'nota-pie' },
-        crear('span', { className: 'etiqueta', textContent: suArea.nombre }),
+        crear('span', { className: 'etiqueta', textContent: Carpetas.nombreRuta(datos, n.carpetaId) }),
         ...(tareas.total ? [crear('span', { textContent: `${tareas.hechas}/${tareas.total} tareas` })] : []),
         crear('span', { textContent: fecha(n.editada) })));
-    if (suArea.color !== undefined) b.dataset.color = suArea.color;
+    colorear(b, n.carpetaId);
     b.onclick = () => abrirNota(n.id);
     return crear('li', {}, b);
   }));
 
   $('vacio').hidden = encontradas.length > 0;
   if (encontradas.length) return;
-  const enOtras = consulta && area ? Notas.buscarNotas(datos, { consulta }).length : 0;
+  const enOtras = consulta && lugar ? Notas.buscarNotas(datos, { consulta }).length : 0;
   const [texto, accion, alPulsar] = consulta
-    ? [`No hay notas con «${consulta}»${area ? ` en ${area.nombre}` : ''}.`,
-      enOtras ? `Ver ${plural(enOtras)} en todas las áreas` : 'Limpiar búsqueda',
-      () => { if (enOtras) areaActiva = null; else $('buscador').value = ''; pintar(); $('buscador').focus(); }]
-    : [area ? `Todavía no tienes notas en ${area.nombre}.` : 'Todavía no tienes notas.',
-      area ? 'Escribir la primera' : 'Escribir la primera nota', () => abrirEditor(null)];
+    ? [`No hay notas con «${consulta}»${lugar ? ` en ${lugar}` : ''}.`,
+      enOtras ? `Ver ${plural(enOtras)} en todas las carpetas` : 'Limpiar búsqueda',
+      () => { if (enOtras) carpetaActiva = null; else $('buscador').value = ''; pintar(); $('buscador').focus(); }]
+    : [lugar ? `Todavía no tienes notas en ${lugar}.` : 'Todavía no tienes notas.',
+      lugar ? 'Escribir la primera' : 'Escribir la primera nota', () => nuevaNota()];
   $('vacio-texto').textContent = texto;
   $('vacio-accion').textContent = accion;
   $('vacio-accion').onclick = alPulsar;
@@ -137,32 +139,35 @@ function pintarNotas() {
 // --- Lectura de una nota y enlaces ---
 
 function abrirNota(id, seccion = '') {
+  if (!terminarEdicion()) return;
   if (camino.at(-1) !== id) camino.push(id);
-  if (!$('lector').open) $('lector').showModal();
   mostrarError('lector-error', '');
-  pintarLector();
+  pintar();
   const encabezado = seccion && [...$('lector-texto').querySelectorAll('h1,h2,h3,h4,h5,h6')]
     .find((h) => h.textContent.trim().toLowerCase() === seccion.toLowerCase());
   if (encabezado) encabezado.scrollIntoView();
   else {
-    $('lector').scrollTop = 0;
+    scrollTo(0, 0);
     $('lector-titulo').focus({ preventScroll: true });
   }
 }
 
 function pintarLector() {
-  camino = camino.filter((id) => datos.notas.some((n) => n.id === id));
   const nota = datos.notas.find((n) => n.id === camino.at(-1));
-  if (!nota) return cerrarLector();
-  const area = buscarArea(nota.areaId);
   $('lector-volver').hidden = camino.length < 2;
-  $('lector-area').textContent = area.nombre;
-  if (area.color === undefined) delete $('lector-area').dataset.color;
-  else $('lector-area').dataset.color = area.color;
+  llenarCarpetas($('lector-carpeta'), nota.carpetaId);
+  $('lector-carpeta').disabled = !!nota.baseId; // va con su base
   $('lector-titulo').textContent = nota.titulo || 'Sin título';
-  $('lector-propiedades').replaceChildren(...leerPropiedades(nota));
+  $('lector-modo').textContent = edicion ? 'Leer' : 'Editar';
+  $('lector-modo').title = `${edicion ? 'Ver la nota con formato' : 'Editar la nota'} (${esMac ? '⌘' : 'Ctrl+'}E)`;
+  for (const id of ['campo-titulo', 'nota-escritura']) $(id).hidden = !edicion;
+  for (const id of ['lector-titulo', 'lector-texto']) $(id).hidden = !!edicion;
+  repintar($('nota-propiedades'), ...camposPropiedades(nota));
+  if (!nota.texto) {
+    $('lector-texto').replaceChildren(crear('p', { className: 'sin-notas', textContent: 'Esta nota está vacía.' }),
+      boton('Escribir', alternarModo));
   // Markdown.aHtml escapa el HTML que venga dentro de la nota.
-  $('lector-texto').innerHTML = Markdown.aHtml(nota.texto, (d) => !!Notas.resolverEnlace(datos, d, nota.id).nota);
+  } else $('lector-texto').innerHTML = Markdown.aHtml(nota.texto, (d) => !!Notas.resolverEnlace(datos, d, nota.id).nota);
 
   const vuelta = Notas.enlacesDeVuelta(datos, nota.id);
   $('vuelta').hidden = !vuelta.length;
@@ -176,8 +181,9 @@ function pintarLector() {
 }
 
 function cerrarLector() {
+  if (!terminarEdicion()) return;
   camino = [];
-  $('lector').close();
+  pintar();
 }
 
 $('lector-texto').onclick = (e) => {
@@ -185,8 +191,7 @@ $('lector-texto').onclick = (e) => {
   if (enlace) {
     e.preventDefault();
     if (enlace.dataset.etiqueta) {
-      cerrarLector();
-      areaActiva = baseActiva = null;
+      irA({});
       $('buscador').value = enlace.dataset.etiqueta;
       pintar();
       return;
@@ -194,7 +199,7 @@ $('lector-texto').onclick = (e) => {
     const actual = datos.notas.find((n) => n.id === camino.at(-1));
     const { titulo, seccion, nota } = Notas.resolverEnlace(datos, enlace.dataset.destino, actual.id);
     if (nota) abrirNota(nota.id, seccion);
-    else abrirEditor(null, { titulo, areaId: actual.areaId, baseId: '' });
+    else nuevaNota({ titulo });
   } else if (e.target.matches('[data-linea]')) {
     const { linea } = e.target.dataset;
     intentar('lector-error', () => almacen.alternarTarea(camino.at(-1), Number(linea)));
@@ -202,89 +207,146 @@ $('lector-texto').onclick = (e) => {
     $('lector-texto').querySelector(`[data-linea="${linea}"]`)?.focus();
   }
 };
-$('lector-volver').onclick = () => { camino.pop(); abrirNota(camino.at(-1)); };
-$('lector-editar').onclick = () => abrirEditor(datos.notas.find((n) => n.id === camino.at(-1)));
-$('lector-cerrar').onclick = cerrarLector;
-$('lector').addEventListener('close', () => { camino = []; });
-
-// --- Editor de notas ---
-
-const contenidoEditor = () => JSON.stringify([$('nota-area').value, $('nota-base').value, valoresEditor, $('nota-titulo').value, $('nota-texto').value]);
-
-// Se abre encima del lector, así que al cerrarlo se vuelve a la nota que se leía.
-function abrirEditor(nota, { titulo = '', areaId = areaActiva ?? '', baseId = baseActiva ?? '', valores = {} } = {}) {
-  notaAbierta = nota;
-  $('editor-titulo').textContent = nota ? 'Editar nota' : 'Nueva nota';
-  $('nota-area').replaceChildren(
-    ...[Notas.SIN_AREA, ...datos.areas].map((a) => crear('option', { value: a.id, textContent: a.nombre })));
-  $('nota-area').value = nota ? nota.areaId : areaId;
-  $('nota-base').replaceChildren(crear('option', { value: '', textContent: 'Ninguna' }),
-    ...datos.bases.map((b) => crear('option', { value: b.id, textContent: b.nombre })));
-  $('nota-base').value = nota ? nota.baseId ?? '' : baseId;
-  $('nota-base').parentElement.hidden = !datos.bases.length;
-  valoresEditor = { ...nota?.valores, ...valores };
-  pintarCamposBase();
-  $('nota-titulo').value = nota ? nota.titulo : titulo;
-  $('nota-texto').value = nota ? nota.texto : '';
-  $('borrar').hidden = !nota;
-  mostrarError('editor-error', '');
-  inicial = contenidoEditor();
-  cerrarSugerencias();
-  $('editor').showModal();
-  (nota || titulo ? $('nota-texto') : $('nota-titulo')).focus();
-}
-
-// Una nota de una base usa el área de la base.
-function pintarCamposBase() {
-  const base = datos.bases.find((b) => b.id === $('nota-base').value);
-  $('nota-area').disabled = !!base;
-  if (base) $('nota-area').value = base.areaId;
-  $('nota-propiedades').replaceChildren(...(base ? camposPropiedades(base, valoresEditor) : []));
-}
-$('nota-base').onchange = pintarCamposBase;
-
-function cerrarEditor() {
-  if (contenidoEditor() === inicial || confirm('¿Descartar los cambios de esta nota?')) $('editor').close();
-}
-
-$('nueva').onclick = () => nuevaNota();
-$('cancelar').onclick = cerrarEditor;
-// Escape: se intercepta la tecla porque el evento «cancel» no siempre se puede detener.
-$('editor').addEventListener('keydown', (e) => {
-  if (e.key === 'Escape') { e.preventDefault(); cerrarEditor(); }
-});
-$('editor').addEventListener('cancel', (e) => { e.preventDefault(); cerrarEditor(); });
-
-$('form-nota').onsubmit = (e) => {
-  e.preventDefault();
-  const areaId = $('nota-area').value;
-  const baseId = $('nota-base').value;
-  const propiedades = datos.bases.find((b) => b.id === baseId)?.propiedades ?? [];
-  let nota;
-  const guardada = intentar('editor-error', () => { nota = almacen.guardarNota({
-    id: notaAbierta?.id, areaId, titulo: $('nota-titulo').value, texto: $('nota-texto').value,
-    baseId, valores: Object.fromEntries(propiedades.map((p) => [p.id, valoresEditor[p.id] ?? ''])),
-  }); });
-  if (!guardada) return;
-  $('editor').close();
-  // Que la nota recién guardada quede a la vista.
-  if (baseActiva !== null) {
-    if (baseActiva !== baseId && !$('lector').open) {
-      baseActiva = baseId || null;
-      areaActiva = null;
-    }
-  } else if (areaActiva !== null && areaActiva !== areaId) areaActiva = areaId;
-  if (!notaAbierta) $('buscador').value = '';
-  pintar();
-  if ($('lector').open) abrirNota(nota.id);
+$('lector-volver').onclick = () => {
+  if (!terminarEdicion()) return;
+  if (camino.length > 1) camino.pop();
+  abrirNota(camino.at(-1));
 };
+$('lector-modo').onclick = alternarModo;
+$('lector-cerrar').onclick = cerrarLector;
+$('lector-carpeta').onchange = () => {
+  mover('nota', camino.at(-1), $('lector-carpeta').value || null);
+};
+
+// --- Edición: se escribe en la misma nota y los cambios se guardan solos ---
+
+const esMac = /Mac|iPhone|iPad/.test(navigator.platform);
+let guardadoPendiente = 0;
+
+function llenarEdicion(nota) {
+  $('nota-titulo').value = nota.titulo;
+  $('nota-texto').value = nota.texto;
+  mostrarError('titulo-error', '');
+}
+
+const sinCambios = (nota) => $('nota-texto').value.trim() === nota.texto && $('nota-titulo').value.trim() === nota.titulo;
+
+// El título se guarda al terminar de escribirlo (conTitulo) y no letra a letra,
+// porque cambiarlo actualiza los enlaces de otras notas. Si no sirve, se
+// conserva el anterior y se guarda el resto. Devuelve si se pudo guardar.
+function guardarEdicion(conTitulo) {
+  clearTimeout(guardadoPendiente);
+  const nota = edicion && datos.notas.find((n) => n.id === edicion.id);
+  if (!nota) return true;
+  let { titulo } = nota;
+  if (conTitulo) {
+    titulo = $('nota-titulo').value.trim() || nota.titulo;
+    if (titulo !== nota.titulo) {
+      if (!intentar('titulo-error', () => Notas.validarTitulo(datos, titulo, nota.id))) ({ titulo } = nota);
+    } else mostrarError('titulo-error', '');
+  }
+  const texto = $('nota-texto').value;
+  if (titulo === nota.titulo && texto.trim() === nota.texto) return true;
+  const bien = intentar('lector-error', () => almacen.guardarNota({
+    id: nota.id, carpetaId: nota.carpetaId, titulo, texto, baseId: nota.baseId,
+  }));
+  if (bien) {
+    datos = almacen.leer();
+    pintarLuego();
+  }
+  return bien;
+}
+
+// Guarda antes de ir a otro lado. Una nota nueva que quedó tal cual se descarta.
+function terminarEdicion() {
+  if (!edicion) return true;
+  if (!guardarEdicion(true) && !confirm('No se pudieron guardar los últimos cambios. ¿Salir y perderlos?')) return false;
+  const { id, nueva } = edicion;
+  edicion = null;
+  const nota = datos.notas.find((n) => n.id === id);
+  if (nueva && nota && !nota.texto && nota.titulo === nueva.titulo && JSON.stringify(nota.valores) === nueva.valores) {
+    intentar('error', () => almacen.borrarNota(id));
+    camino = camino.filter((x) => x !== id);
+  }
+  return true;
+}
+
+function editar(nota, nueva = null) {
+  edicion = { id: nota.id, nueva };
+  llenarEdicion(nota);
+  cerrarSugerencias();
+  pintar();
+  ajustarAlto();
+}
+
+function alternarModo() {
+  const recorrido = () => document.documentElement.scrollHeight - innerHeight;
+  const parte = recorrido() > 0 ? scrollY / recorrido() : 0;
+  if (edicion) {
+    if (!guardarEdicion(true)) return;
+    if (!$('titulo-error').hidden) return $('nota-titulo').focus();
+    edicion = null;
+    pintar();
+    $('lector-modo').focus({ preventScroll: true });
+  } else {
+    editar(datos.notas.find((n) => n.id === camino.at(-1)));
+    $('nota-texto').focus({ preventScroll: true });
+  }
+  scrollTo(0, parte * recorrido()); // la misma altura aproximada del texto
+}
+
+// Crea la nota en el lugar que se está viendo y la abre para escribir.
+function nuevaNota({ titulo, baseId = '', valores = {} } = {}) {
+  const carpetaId = carpetaAbierta();
+  if (!terminarEdicion()) return;
+  let nota;
+  if (!intentar(camino.length ? 'lector-error' : 'error', () => {
+    nota = almacen.guardarNota({ titulo: titulo ?? Notas.tituloLibre(almacen.leer()), texto: '', carpetaId, baseId, valores });
+  })) return pintar();
+  $('buscador').value = '';
+  camino.push(nota.id);
+  datos = almacen.leer();
+  mostrarEnMenu(nota.carpetaId);
+  mostrarError('lector-error', '');
+  editar(nota, { titulo: nota.titulo, valores: JSON.stringify(nota.valores) });
+  scrollTo(0, 0);
+  if (titulo) return $('nota-texto').focus({ preventScroll: true });
+  $('nota-titulo').focus({ preventScroll: true });
+  $('nota-titulo').select();
+}
+
+function ajustarAlto() {
+  if (CSS.supports('field-sizing', 'content')) return; // lo hace el navegador
+  const { scrollX: x, scrollY: y } = window;
+  $('nota-texto').style.height = 'auto';
+  $('nota-texto').style.height = `${$('nota-texto').scrollHeight + 2}px`;
+  scrollTo(x, y);
+}
+
+$('nota-texto').addEventListener('input', () => {
+  ajustarAlto();
+  clearTimeout(guardadoPendiente);
+  guardadoPendiente = setTimeout(guardarEdicion, 500);
+});
+$('nota-titulo').onchange = () => guardarEdicion(true);
+$('nota-titulo').onkeydown = (e) => {
+  if (e.key === 'Enter' && !e.isComposing) { e.preventDefault(); $('nota-texto').focus(); }
+};
+window.addEventListener('pagehide', () => guardarEdicion(true));
+document.addEventListener('visibilitychange', () => { if (document.hidden) guardarEdicion(true); });
+document.addEventListener('keydown', (e) => {
+  if (e.key.toLowerCase() !== 'e' || !(esMac ? e.metaKey : e.ctrlKey) || e.shiftKey || e.altKey) return;
+  if (!camino.length || document.querySelector('dialog[open]')) return;
+  e.preventDefault();
+  alternarModo();
+});
 
 $('borrar').onclick = () => {
   if (!confirm('¿Borrar esta nota? No se puede recuperar.')) return;
-  if (intentar('editor-error', () => almacen.borrarNota(notaAbierta.id))) {
-    $('editor').close();
-    pintar();
-  }
+  if (!intentar('lector-error', () => almacen.borrarNota(edicion.id))) return;
+  clearTimeout(guardadoPendiente);
+  edicion = null;
+  pintar();
 };
 
 // --- Escritura en Markdown ---
@@ -320,7 +382,7 @@ function sugerir() {
   const m = campo.selectionStart === campo.selectionEnd && enlaceEnCurso();
   if (!m) return cerrarSugerencias();
   const consulta = m[1].trim();
-  const titulos = Notas.sugerirTitulos(datos, consulta, notaAbierta?.id);
+  const titulos = Notas.sugerirTitulos(datos, consulta, camino.at(-1));
   const opciones = titulos.map((t) => [t, t]);
   if (consulta && !Notas.resolverEnlace(datos, consulta).nota) opciones.push([consulta, `Enlazar «${consulta}» y crearla después`]);
   if (!opciones.length) return cerrarSugerencias();
@@ -413,45 +475,14 @@ for (const b of $('formato').children) {
   b.onclick = () => formatos[b.dataset.formato]();
 }
 
-// --- Editor de áreas ---
-
-function pintarListaAreas() {
-  $('lista-areas').replaceChildren(...datos.areas.map((a) => {
-    const nombre = crear('input', { value: a.nombre, maxLength: 40, autocomplete: 'off' });
-    nombre.setAttribute('aria-label', `Nombre del área ${a.nombre}`);
-    nombre.onchange = () => {
-      if (intentar('areas-error', () => almacen.renombrarArea(a.id, nombre.value))) pintar();
-      else nombre.value = a.nombre;
-    };
-    const quitar = crear('button', { type: 'button', textContent: 'Quitar' });
-    quitar.setAttribute('aria-label', `Quitar el área ${a.nombre}`);
-    quitar.disabled = datos.areas.length === 1 || contar(a.id) > 0 || datos.bases.some((b) => b.areaId === a.id);
-    quitar.onclick = () => {
-      intentar('areas-error', () => almacen.quitarArea(a.id));
-      pintar();
-      pintarListaAreas();
-      $('area-nueva').focus();
-    };
-    const fila = crear('li', {}, crear('span', { className: 'punto' }), nombre, quitar);
-    fila.dataset.color = a.color;
-    return fila;
-  }));
-}
-
-$('editar-areas').onclick = () => {
-  mostrarError('areas-error', '');
-  pintarListaAreas();
-  $('dialogo-areas').showModal();
+$('buscador').oninput = () => {
+  if (camino.length) cerrarLector(); // los resultados reemplazan a la nota
+  else pintarContenido();
 };
-$('cerrar-areas').onclick = () => $('dialogo-areas').close();
-$('form-area').onsubmit = (e) => {
-  e.preventDefault();
-  if (!intentar('areas-error', () => almacen.agregarArea($('area-nueva').value))) return;
-  $('area-nueva').value = '';
+window.addEventListener('storage', () => { // cambios hechos en otra pestaña
+  const antes = edicion && datos.notas.find((n) => n.id === edicion.id);
+  const intacta = antes && sinCambios(antes);
   pintar();
-  pintarListaAreas();
-};
-
-$('buscador').oninput = pintarContenido;
-window.addEventListener('storage', pintar); // cambios hechos en otra pestaña
-document.addEventListener('DOMContentLoaded', pintar); // cuando ya cargó vistas.js
+  if (edicion && intacta) llenarEdicion(datos.notas.find((n) => n.id === edicion.id));
+});
+document.addEventListener('DOMContentLoaded', pintar); // cuando ya cargaron vistas.js y menu.js

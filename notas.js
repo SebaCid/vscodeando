@@ -1,16 +1,12 @@
-// Datos de la app: áreas, notas y búsqueda. No toca la pantalla, así que se
+// Datos de la app: notas, enlaces y búsqueda. No toca la pantalla, así que se
 // puede probar con Node. Las notas se guardan solo en el navegador.
 (function (raiz) {
   'use strict';
 
   const Bases = typeof module !== 'undefined' ? require('./bases.js') : raiz.Bases;
+  const Carpetas = typeof module !== 'undefined' ? require('./carpetas.js') : raiz.Carpetas;
 
   const CLAVE = 'notas-por-area';
-  const COLORES = 8;
-  const AREAS_INICIALES = ['Personal', 'Trabajo o estudio', 'Salud', 'Finanzas', 'Hogar'];
-  // Reúne las notas guardadas sin elegir área. No se guarda en la lista de áreas.
-  const SIN_AREA = { id: '', nombre: 'Sin clasificar' };
-
   // Sin crypto.randomUUID: no existe al abrir la app por http desde el teléfono.
   const nuevoId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 10);
 
@@ -58,6 +54,14 @@
     });
   }
 
+  // «Sin título», «Sin título 2»…
+  function tituloLibre(datos, titulo = 'Sin título') {
+    const usados = new Set(datos.notas.map((n) => claveTitulo(n.titulo)));
+    let libre = titulo;
+    for (let i = 2; usados.has(claveTitulo(libre)); i++) libre = `${titulo} ${i}`;
+    return libre;
+  }
+
   function validarTitulo(datos, titulo, idPropia) {
     if (/[#|^:[\]\\/]|%%/.test(titulo)) {
       throw new Error('El título no puede llevar # | ^ : [ ] / \\ ni %%, porque impiden enlazar la nota.');
@@ -73,16 +77,17 @@
       const guardado = storage.getItem(CLAVE);
       if (guardado === null) {
         return {
-          areas: AREAS_INICIALES.map((nombre, i) => ({ id: 'area-' + i, nombre, color: i })),
+          carpetas: Carpetas.INICIALES.map((c) => ({ ...c })),
           notas: [],
           bases: [],
         };
       }
       const datos = JSON.parse(guardado);
-      if (!datos || !Array.isArray(datos.areas) || !Array.isArray(datos.notas)) {
+      if (!datos || !Array.isArray(datos.carpetas ?? datos.areas) || !Array.isArray(datos.notas)) {
         throw new Error('Los datos guardados no tienen el formato esperado.');
       }
       datos.bases ??= []; // guardado antes de que existieran las bases
+      Carpetas.migrar(datos);
       return datos;
     }
 
@@ -93,31 +98,22 @@
       return resultado;
     }
 
-    function validarNombre(datos, nombre, idPropio) {
-      const limpio = nombre.trim();
-      if (!limpio) throw new Error('Escribe un nombre para el área.');
-      if (datos.areas.some((a) => a.id !== idPropio && normalizar(a.nombre) === normalizar(limpio))) {
-        throw new Error(`Ya tienes un área llamada «${limpio}».`);
-      }
-      return limpio;
-    }
-
     return {
       leer,
       cambiar,
 
-      // Una nota que pertenece a una base toma el área de la base.
-      guardarNota({ id, areaId, titulo, texto, baseId = '', valores = {} }) {
+      // Una nota que pertenece a una base toma la carpeta de la base.
+      guardarNota({ id, carpetaId = null, titulo, texto, baseId = '', valores = {} }) {
         titulo = titulo.trim();
         texto = texto.trim();
-        if (!titulo && !texto) throw new Error('Escribe un título o un texto para guardar la nota.');
         return cambiar((datos) => {
           const base = datos.bases.find((b) => b.id === baseId);
           if (baseId && !base) throw new Error('Esa base ya no existe. Elige otra.');
-          if (base) areaId = base.areaId;
-          if (areaId !== SIN_AREA.id && !datos.areas.some((a) => a.id === areaId)) {
-            throw new Error('Esa área ya no existe. Elige otra.');
+          if (base) carpetaId = base.carpetaId;
+          if (carpetaId !== null && !Carpetas.buscar(datos, carpetaId)) {
+            throw new Error('Esa carpeta ya no existe. Elige otra.');
           }
+          titulo ||= texto ? '' : tituloLibre(datos);
           const ahora = Date.now();
           let nota = datos.notas.find((n) => n.id === id);
           if (!nota) {
@@ -126,7 +122,7 @@
           }
           const anterior = nota.titulo;
           if (titulo && titulo !== anterior) validarTitulo(datos, titulo, nota.id);
-          Object.assign(nota, { areaId, titulo, texto, editada: ahora });
+          Object.assign(nota, { carpetaId, titulo, texto, editada: ahora });
           if (base) {
             nota.baseId = baseId;
             for (const p of base.propiedades) if (p.id in valores) Bases.ponerValor(nota, p, valores[p.id]);
@@ -156,31 +152,6 @@
         cambiar((datos) => { datos.notas = datos.notas.filter((n) => n.id !== id); });
       },
 
-      agregarArea(nombre) {
-        return cambiar((datos) => {
-          const limpio = validarNombre(datos, nombre);
-          const usados = datos.areas.map((a) => a.color);
-          const libre = [...Array(COLORES).keys()].find((c) => !usados.includes(c));
-          const area = { id: nuevoId(), nombre: limpio, color: libre ?? datos.areas.length % COLORES };
-          datos.areas.push(area);
-          return area;
-        });
-      },
-
-      renombrarArea(id, nombre) {
-        cambiar((datos) => {
-          datos.areas.find((a) => a.id === id).nombre = validarNombre(datos, nombre, id);
-        });
-      },
-
-      quitarArea(id) {
-        cambiar((datos) => {
-          if (datos.notas.some((n) => n.areaId === id)) throw new Error('Esta área todavía tiene notas.');
-          if (datos.bases.some((b) => b.areaId === id)) throw new Error('Esta área todavía tiene bases.');
-          if (datos.areas.length === 1) throw new Error('Necesitas al menos un área.');
-          datos.areas = datos.areas.filter((a) => a.id !== id);
-        });
-      },
     };
   }
 
@@ -207,22 +178,22 @@
   }
 
   // Encuentra las notas que contienen todas las palabras, sin distinguir tildes
-  // ni mayúsculas, en el título, el texto, el área, la base o las propiedades.
-  function buscarNotas(datos, { consulta = '', areaId = null } = {}) {
+  // ni mayúsculas, en el título, el texto, la carpeta, la base o las propiedades.
+  function buscarNotas(datos, { consulta = '', carpetaId = null } = {}) {
     const palabras = normalizar(consulta).split(/\s+/).filter(Boolean);
-    const nombres = new Map([SIN_AREA, ...datos.areas].map((a) => [a.id, a.nombre]));
+    const dentro = carpetaId !== null && Carpetas.conDescendientes(datos, carpetaId);
     return datos.notas
-      .filter((n) => areaId === null || n.areaId === areaId)
+      .filter((n) => !dentro || dentro.has(n.carpetaId))
       .filter((n) => {
         const base = datos.bases.find((b) => b.id === n.baseId);
         const propiedades = base ? [base.nombre, ...base.propiedades.map((p) => Bases.textoDe(datos, n, p))] : [];
-        const contenido = normalizar([n.titulo, n.texto, nombres.get(n.areaId), ...propiedades].join('\n'));
+        const contenido = normalizar([n.titulo, n.texto, Carpetas.nombreRuta(datos, n.carpetaId), ...propiedades].join('\n'));
         return palabras.every((p) => contenido.includes(p));
       })
       .sort((a, b) => b.editada - a.editada);
   }
 
-  const api = { CLAVE, SIN_AREA, crearAlmacen, buscarNotas, resolverEnlace, enlacesDeVuelta, sugerirTitulos };
+  const api = { CLAVE, crearAlmacen, tituloLibre, validarTitulo, buscarNotas, resolverEnlace, enlacesDeVuelta, sugerirTitulos };
   if (typeof module !== 'undefined') module.exports = api;
   else raiz.Notas = api;
 })(globalThis);

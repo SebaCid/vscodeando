@@ -6,20 +6,20 @@ const { crearAlmacen, buscarNotas, enlacesDeVuelta } = require('../notas.js');
 function preparar() {
   const m = new Map();
   const a = crearAlmacen({ getItem: (k) => m.get(k) ?? null, setItem: (k, v) => m.set(k, v) });
-  const id = a.cambiar((d) => Bases.crearBase(d, { nombre: 'Libros', areaId: 'area-0' })).id;
+  const id = a.cambiar((d) => Bases.crearBase(d, { nombre: 'Libros', carpetaId: 'area-0' })).id;
   const prop = (nombre, tipo) => a.cambiar((d) => Bases.agregarPropiedad(d, id, { nombre, tipo }));
   const base = () => a.leer().bases.find((b) => b.id === id);
   const [estado, fecha] = base().propiedades;
-  const nueva = (titulo, valores = {}) => a.guardarNota({ areaId: '', titulo, texto: '', baseId: id, valores });
+  const nueva = (titulo, valores = {}) => a.guardarNota({ carpetaId: null, titulo, texto: '', baseId: id, valores });
   const ver = (cambios = {}) =>
     Bases.entradas(a.leer(), base(), { filtros: [], orden: null, ocultas: [], ...cambios }).map((n) => n.titulo);
   return { a, id, prop, base, estado, fecha, nueva, ver };
 }
 
-test('una entrada es una nota: toma el área de la base y se busca por sus propiedades', () => {
+test('una entrada es una nota: toma la carpeta de la base y se busca por sus propiedades', () => {
   const { a, estado, nueva } = preparar();
   const n = nueva('Rayuela', { [estado.id]: estado.opciones[1].id });
-  assert.equal(n.areaId, 'area-0');
+  assert.equal(n.carpetaId, 'area-0');
   assert.deepEqual(buscarNotas(a.leer(), { consulta: 'libros en curso' }).map((x) => x.titulo), ['Rayuela']);
 });
 
@@ -79,7 +79,7 @@ test('quitar una opción, una propiedad o la base no borra notas', () => {
 test('una propiedad de enlace cuenta como enlace de vuelta', () => {
   const { a, prop, nueva } = preparar();
   const autor = prop('Autor', 'enlace');
-  const destino = a.guardarNota({ areaId: '', titulo: 'Cortázar', texto: '' });
+  const destino = a.guardarNota({ carpetaId: null, titulo: 'Cortázar', texto: '' });
   nueva('Rayuela', { [autor.id]: destino.id });
   assert.deepEqual(enlacesDeVuelta(a.leer(), destino.id).map((v) => [v.nota.titulo, v.linea]), [['Rayuela', 'En la propiedad Autor']]);
 });
@@ -88,7 +88,7 @@ test('rechaza nombres repetidos y números inválidos', () => {
   const { a, prop, nueva } = preparar();
   const n = prop('Nota', 'numero');
   assert.throws(() => prop('título', 'texto'), /Ya existe/);
-  assert.throws(() => a.cambiar((d) => Bases.crearBase(d, { nombre: 'libros', areaId: '' })), /Ya existe/);
+  assert.throws(() => a.cambiar((d) => Bases.crearBase(d, { nombre: 'libros', carpetaId: null })), /Ya existe/);
   assert.throws(() => nueva('X', { [n.id]: 'abc' }), /debe ser un número/);
   assert.equal(a.leer().notas.length, 0);
 });

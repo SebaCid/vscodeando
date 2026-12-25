@@ -46,13 +46,13 @@
 
   // --- Cambios. Se usan dentro de almacen.cambiar() ---
 
-  function crearBase(datos, { nombre, areaId }) {
+  function crearBase(datos, { nombre, carpetaId }) {
     const estado = {
       id: nuevoId(), nombre: 'Estado', tipo: 'seleccion',
       opciones: [['Pendiente', 3], ['En curso', 0], ['Listo', 2]].map(([n, color]) => ({ id: nuevoId(), nombre: n, color })),
     };
     const nueva = {
-      id: nuevoId(), nombre: nombreLibre(datos.bases, nombre, 'la base'), areaId,
+      id: nuevoId(), nombre: nombreLibre(datos.bases, nombre, 'la base'), carpetaId,
       propiedades: [estado, { id: nuevoId(), nombre: 'Fecha', tipo: 'fecha' }],
       vistas: Object.keys(VISTAS).map(vistaNueva),
     };
@@ -62,11 +62,11 @@
 
   const vistaNueva = (tipo) => ({ id: nuevoId(), nombre: '', tipo, filtros: [], orden: null, ocultas: [] });
 
-  function editarBase(datos, id, { nombre, areaId }) {
+  function editarBase(datos, id, { nombre, carpetaId }) {
     const b = base(datos, id);
     b.nombre = nombreLibre(datos.bases, nombre, 'la base', id);
-    b.areaId = areaId;
-    for (const n of datos.notas) if (n.baseId === id) n.areaId = areaId;
+    b.carpetaId = carpetaId;
+    for (const n of datos.notas) if (n.baseId === id) n.carpetaId = carpetaId;
   }
 
   // Las notas se conservan; solo pierden las propiedades de la base.

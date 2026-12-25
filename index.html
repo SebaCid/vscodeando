@@ -12,25 +12,58 @@
 </head>
 <body>
   <header class="barra">
+    <button id="alternar-menu" type="button" aria-label="Menú de notas" aria-controls="menu"><span aria-hidden="true">☰</span></button>
     <h1><img src="img/favicon.svg" alt="" width="32" height="32">Segundo cerebro</h1>
     <input id="buscador" type="search" placeholder="Buscar en tus notas" aria-label="Buscar en tus notas" autocomplete="off">
-    <button id="nueva" class="principal" type="button">Nueva nota</button>
+    <button id="nuevo-barra" class="principal abrir-nuevo" type="button" popovertarget="menu-nuevo" aria-haspopup="true" aria-label="Crear nuevo">+ Nuevo</button>
   </header>
 
   <div class="cuerpo">
-    <nav aria-label="Áreas y bases de datos">
-      <div class="grupo">
-        <ul id="areas" aria-label="Áreas"></ul>
-        <button id="editar-areas" class="discreto" type="button">Editar áreas</button>
-      </div>
-      <div class="grupo">
-        <h2 id="bases-titulo">Bases de datos</h2>
-        <ul id="bases" aria-labelledby="bases-titulo"></ul>
-        <button id="nueva-base" class="discreto" type="button">+ Nueva base</button>
-      </div>
+    <nav id="menu" aria-label="Notas">
+      <button class="principal abrir-nuevo" type="button" popovertarget="menu-nuevo" aria-haspopup="true" aria-label="Crear nuevo">+ Nuevo</button>
+      <p id="menu-error" class="error" role="alert" hidden></p>
+      <ul id="arbol"></ul>
     </nav>
+    <div id="fondo-menu" hidden></div>
     <main>
       <p id="error" class="error" role="alert" hidden></p>
+      <section id="lector" aria-labelledby="lector-titulo" hidden>
+        <header>
+          <button id="lector-volver" type="button">← Volver</button>
+          <label>Carpeta <select id="lector-carpeta"></select></label>
+          <button id="lector-modo" class="principal" type="button"></button>
+          <button id="lector-cerrar" type="button">Cerrar</button>
+        </header>
+        <p id="lector-error" class="error" role="alert" hidden></p>
+        <h2 id="lector-titulo" tabindex="-1"></h2>
+        <label id="campo-titulo">Título <input id="nota-titulo" maxlength="200" autocomplete="off" aria-describedby="titulo-error"></label>
+        <p id="titulo-error" class="error" role="alert" hidden></p>
+        <div id="nota-propiedades"></div>
+        <div id="lector-texto" class="markdown"></div>
+        <div id="nota-escritura">
+          <div class="ayudas">
+            <div id="formato" role="toolbar" aria-label="Formato">
+              <button type="button" data-formato="enlace">[[Enlace]]</button>
+              <button type="button" data-formato="tarea">☐ Tarea</button>
+              <button type="button" data-formato="fecha">📅 Fecha</button>
+              <button type="button" data-formato="lista">• Lista</button>
+              <button type="button" data-formato="titulo"># Título</button>
+              <button type="button" data-formato="negrita"><strong>Negrita</strong></button>
+            </div>
+            <ul id="sugerencias" role="listbox" aria-label="Notas para enlazar" hidden></ul>
+          </div>
+          <textarea id="nota-texto" aria-label="Texto de la nota" placeholder="Escribe en Markdown. Usa [[ para enlazar otra nota y - [ ] para una tarea."
+            aria-controls="sugerencias" aria-autocomplete="list"></textarea>
+          <div class="acciones">
+            <button id="borrar" class="peligro" type="button">Borrar nota</button>
+            <span class="ayuda">Los cambios se guardan solos.</span>
+          </div>
+        </div>
+        <section id="vuelta" aria-labelledby="vuelta-titulo">
+          <h3 id="vuelta-titulo">Notas que enlazan aquí</h3>
+          <ul id="lista-vuelta"></ul>
+        </section>
+      </section>
       <div id="zona-notas">
         <p id="resumen" role="status"></p>
         <ul id="notas"></ul>
@@ -43,6 +76,7 @@
         <div class="base-cabecera">
           <h2 id="base-nombre"></h2>
           <button id="base-ajustes" type="button">Propiedades</button>
+          <button id="nueva-entrada" type="button">+ Entrada</button>
         </div>
         <div class="base-vistas">
           <div id="vistas" role="group" aria-label="Vistas"></div>
@@ -58,67 +92,24 @@
     </main>
   </div>
 
-  <dialog id="editor" aria-labelledby="editor-titulo">
-    <form id="form-nota">
-      <h2 id="editor-titulo">Nueva nota</h2>
-      <div class="par">
-        <label>Área <select id="nota-area"></select></label>
-        <label>Base de datos <select id="nota-base"></select></label>
-      </div>
-      <label>Título <input id="nota-titulo" maxlength="200" autocomplete="off"></label>
-      <div id="nota-propiedades"></div>
-      <div class="crece">
-        <label for="nota-texto">Nota</label>
-        <div id="formato" role="toolbar" aria-label="Formato">
-          <button type="button" data-formato="enlace">[[Enlace]]</button>
-          <button type="button" data-formato="tarea">☐ Tarea</button>
-          <button type="button" data-formato="fecha">📅 Fecha</button>
-          <button type="button" data-formato="lista">• Lista</button>
-          <button type="button" data-formato="titulo"># Título</button>
-          <button type="button" data-formato="negrita"><strong>Negrita</strong></button>
-        </div>
-        <textarea id="nota-texto" rows="9" placeholder="Escribe en Markdown. Usa [[ para enlazar otra nota y - [ ] para una tarea."
-          aria-controls="sugerencias" aria-autocomplete="list"></textarea>
-        <ul id="sugerencias" role="listbox" aria-label="Notas para enlazar" hidden></ul>
-      </div>
-      <p id="editor-error" class="error" role="alert" hidden></p>
+  <div id="menu-nuevo" popover aria-label="Crear">
+    <button id="nueva" type="button"><span class="icono-nota" aria-hidden="true"></span>Nueva nota</button>
+    <button id="nueva-carpeta" type="button"><span class="icono-carpeta" aria-hidden="true"></span>Nueva carpeta</button>
+    <button id="nueva-base" type="button"><span class="icono-base" aria-hidden="true"></span>Nueva base de datos</button>
+  </div>
+
+  <dialog id="dialogo-carpeta" aria-labelledby="carpeta-titulo">
+    <form id="form-carpeta">
+      <h2 id="carpeta-titulo"></h2>
+      <label>Nombre <input id="carpeta-nombre" maxlength="60" autocomplete="off"></label>
+      <label>Dentro de <select id="carpeta-padre"></select></label>
+      <p id="carpeta-error" class="error" role="alert" hidden></p>
       <div class="acciones">
-        <button id="borrar" class="peligro" type="button">Borrar</button>
-        <button id="cancelar" type="button">Cancelar</button>
-        <button class="principal" type="submit">Guardar</button>
+        <button id="carpeta-borrar" class="peligro" type="button">Borrar</button>
+        <button id="carpeta-cancelar" type="button">Cancelar</button>
+        <button id="carpeta-guardar" class="principal" type="submit"></button>
       </div>
     </form>
-  </dialog>
-
-  <dialog id="lector" aria-labelledby="lector-titulo">
-    <header>
-      <button id="lector-volver" type="button">← Volver</button>
-      <span class="etiqueta" id="lector-area"></span>
-      <button id="lector-editar" type="button">Editar</button>
-      <button id="lector-cerrar" class="principal" type="button">Cerrar</button>
-    </header>
-    <p id="lector-error" class="error" role="alert" hidden></p>
-    <article>
-      <h2 id="lector-titulo" tabindex="-1"></h2>
-      <dl id="lector-propiedades"></dl>
-      <div id="lector-texto" class="markdown"></div>
-    </article>
-    <section id="vuelta" aria-labelledby="vuelta-titulo">
-      <h3 id="vuelta-titulo">Notas que enlazan aquí</h3>
-      <ul id="lista-vuelta"></ul>
-    </section>
-  </dialog>
-
-  <dialog id="dialogo-areas" aria-labelledby="areas-titulo">
-    <h2 id="areas-titulo">Editar áreas</h2>
-    <p class="ayuda">Solo puedes quitar un área cuando no tiene notas ni bases.</p>
-    <ul id="lista-areas"></ul>
-    <form id="form-area">
-      <input id="area-nueva" maxlength="40" placeholder="Nombre del área" aria-label="Nombre del área nueva" autocomplete="off">
-      <button type="submit">Agregar</button>
-    </form>
-    <p id="areas-error" class="error" role="alert" hidden></p>
-    <div class="acciones"><button id="cerrar-areas" class="principal" type="button">Listo</button></div>
   </dialog>
 
   <dialog id="dialogo-vista" aria-labelledby="vista-titulo">
@@ -137,7 +128,7 @@
       <p id="base-ayuda" class="ayuda">Cada entrada es una nota con propiedades. La base parte con un estado y una fecha, y puedes cambiarlos después.</p>
       <div class="par">
         <label>Nombre <input id="base-campo-nombre" maxlength="60" autocomplete="off"></label>
-        <label>Área <select id="base-campo-area"></select></label>
+        <label>Carpeta <select id="base-campo-carpeta"></select></label>
       </div>
       <fieldset id="base-propiedades">
         <legend>Propiedades</legend>
@@ -161,9 +152,11 @@
 
   <script src="vendor/markdown-it.min.js"></script>
   <script src="markdown.js"></script>
+  <script src="carpetas.js"></script>
   <script src="bases.js"></script>
   <script src="notas.js"></script>
   <script src="app.js"></script>
   <script src="vistas.js"></script>
+  <script src="menu.js"></script>
 </body>
 </html>
