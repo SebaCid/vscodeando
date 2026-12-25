@@ -394,7 +394,7 @@ figure details :is(th, td) { padding: 4px 20px 4px 0; font-weight: 400; text-ali
   #form-tarea, #form-tarea:has(#campo-tarea-carpeta[hidden]) { grid-template-columns: repeat(6, minmax(0, 1fr)); }
   #form-tarea > * { grid-column: span 3; }
   #tarea-texto { grid-column: span 4; }
-  #form-tarea button { grid-column: span 2; grid-row: 1; grid-column-start: 5; }
+  #form-tarea button { grid-column: 5 / -1; grid-row: 1; padding: 0 8px; }
   #aviso { bottom: calc(84px + env(safe-area-inset-bottom)); }
   #lector-volver span { display: none; }
   .columna { flex-basis: 78vw; }
