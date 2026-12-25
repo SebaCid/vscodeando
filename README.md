@@ -1,4 +1,4 @@
-# vscodeando
+# Segundo cerebro
 
 App web para tomar notas y organizarlas por áreas de la vida. Funciona en teléfono y computador.
 
