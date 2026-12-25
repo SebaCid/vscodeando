@@ -518,10 +518,11 @@ $('vista-nueva').onclick = () => {
 };
 $('vista-quitar').onclick = () => {
   const v = vistaActual();
-  if (!confirm(`¿Quitar la vista «${nombreVista(v)}»? Las notas no se borran.`)) return;
-  if (!intentar('vista-error', () => almacen.cambiar((d) => Bases.quitarVista(d, baseActiva, v.id)))) return;
-  $('dialogo-vista').close();
-  pintar();
+  preguntar(`¿Quitar la vista «${nombreVista(v)}»? Las notas no se borran.`, 'Quitar vista', () => {
+    if (!intentar('vista-error', () => almacen.cambiar((d) => Bases.quitarVista(d, baseActiva, v.id)))) return;
+    $('dialogo-vista').close();
+    pintar();
+  });
 };
 
 // --- Base: nombre, carpeta y propiedades ---
@@ -574,8 +575,9 @@ function pintarPropiedades() {
       subir: (_d, _id, base) => Bases.subir(base.propiedades, p.id),
       quitar: () => {
         const usos = suyas.filter((n) => n.valores?.[p.id] !== undefined).length;
-        if (usos && !confirm(`¿Quitar «${p.nombre}»? Se borrará su valor en ${plural(usos)}.`)) return;
-        cambiarBase((d, id) => Bases.quitarPropiedad(d, id, p.id));
+        const si = () => cambiarBase((d, id) => Bases.quitarPropiedad(d, id, p.id));
+        if (usos) preguntar(`¿Quitar «${p.nombre}»? Se borrará su valor en ${plural(usos)}.`, 'Quitar', si);
+        else si();
       },
     }));
     if (!p.opciones) return li;
@@ -594,8 +596,9 @@ function pintarPropiedades() {
           subir: (_d, _id, base) => Bases.subir(base.propiedades.find((x) => x.id === p.id).opciones, o.id),
           quitar: () => {
             const usos = suyas.filter((n) => [n.valores?.[p.id]].flat().includes(o.id)).length;
-            if (usos && !confirm(`¿Quitar «${o.nombre}»? Se quitará de ${plural(usos)}.`)) return;
-            cambiarBase((d, id) => Bases.quitarOpcion(d, id, p.id, o.id));
+            const si = () => cambiarBase((d, id) => Bases.quitarOpcion(d, id, p.id, o.id));
+            if (usos) preguntar(`¿Quitar «${o.nombre}»? Se quitará de ${plural(usos)}.`, 'Quitar', si);
+            else si();
           },
         });
         const punto = crear('span', { className: 'muestra' });
@@ -634,8 +637,7 @@ $('base-cancelar').onclick = () => $('dialogo-base').close();
 $('base-borrar').onclick = () => {
   const { id } = $('dialogo-base').dataset;
   const { nombre } = datos.bases.find((b) => b.id === id);
-  if (!confirm(`¿Borrar la base «${nombre}» con sus vistas y propiedades? Sus notas se conservan, pero pierden los valores de esas propiedades.`)) return;
-  if (!intentar('base-error', () => almacen.cambiar((d) => Bases.borrarBase(d, id)))) return;
+  if (!tirar('base-error', (d) => Papelera.tirarBase(d, id), `La base «${nombre}» está en la papelera. Sus notas siguen aquí.`)) return;
   $('dialogo-base').close();
   baseActiva = null;
   pintar();
@@ -651,11 +653,14 @@ function camposPropiedades(nota) {
   if (edicion && datos.bases.length) {
     filas.push(['Base', desplegable([['', 'Ninguna'], ...datos.bases.map((b) => [b.id, b.nombre])], nota.baseId, (id) => {
       const enUso = Object.keys(nota.valores ?? {}).length;
-      if (enUso && !confirm('Al cambiar de base, la nota pierde los valores de sus propiedades. ¿Continuar?')) return pintar();
-      guardarEdicion(true);
-      const { titulo, texto, carpetaId } = notaPorId(nota.id);
-      intentar('lector-error', () => almacen.guardarNota({ id: nota.id, titulo, texto, carpetaId, baseId: id }));
-      pintar();
+      const cambiar = () => {
+        guardarEdicion(true);
+        const { titulo, texto, carpetaId } = notaPorId(nota.id);
+        intentar('lector-error', () => almacen.guardarNota({ id: nota.id, titulo, texto, carpetaId, baseId: id }));
+        pintar();
+      };
+      if (enUso) preguntar('Al cambiar de base, la nota pierde los valores de sus propiedades. ¿Continuar?', 'Cambiar de base', cambiar, pintar);
+      else cambiar();
     }, { clave: 'base', etiqueta: 'Base' })]);
   } else if (base) {
     filas.push(['Base', boton(base.nombre, () => irA({ baseId: base.id }), { clase: 'como-enlace', clave: 'base' })]);

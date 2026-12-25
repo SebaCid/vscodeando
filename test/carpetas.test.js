@@ -48,19 +48,20 @@ test('no se repiten nombres entre hermanas ni se mete una carpeta en sí misma',
   assert.equal(typeof Carpetas.color(a.leer(), dos), 'number');
 });
 
-test('solo se borran carpetas vacías', () => {
+test('se ordenan las hermanas y se archivan solo las áreas', () => {
   const a = almacen();
-  const uno = crear(a, 'Uno');
-  const dos = crear(a, 'Dos', uno);
-  const { id } = a.guardarNota({ carpetaId: dos, titulo: 'N', texto: '' });
-  const borrar = (x) => a.cambiar((d) => Carpetas.borrar(d, x));
-  assert.throws(() => borrar(uno), /contiene 1 nota/);
-  a.cambiar((d) => Carpetas.moverNota(d, id, null));
-  assert.throws(() => borrar(uno), /otras carpetas/);
-  borrar(dos);
-  borrar(uno);
-  assert.equal(a.leer().carpetas.some((c) => c.id === uno || c.id === dos), false);
-  assert.equal(a.leer().notas.length, 1);
+  const nombres = () => Carpetas.enOrden(a.leer()).map((c) => c.nombre);
+  a.cambiar((d) => Carpetas.desplazar(d, 'area-0', -1)); // ya es la primera
+  a.cambiar((d) => Carpetas.desplazar(d, 'area-0', 1));
+  assert.deepEqual(nombres().slice(0, 2), ['Trabajo o estudio', 'Personal']);
+  const sub = crear(a, 'Viajes', 'area-0');
+  a.guardarNota({ carpetaId: sub, titulo: 'Oculta', texto: '' });
+  assert.throws(() => a.cambiar((d) => Carpetas.archivar(d, sub, true)), /primer nivel/);
+  a.cambiar((d) => Carpetas.archivar(d, 'area-0', true));
+  assert.equal(nombres().includes('Viajes'), false);
+  assert.equal(Carpetas.enOrden(a.leer(), sub).some((c) => c.id === sub), true);
+  assert.equal(buscarNotas(a.leer()).length, 0);
+  assert.equal(buscarNotas(a.leer(), { consulta: 'oculta' }).length, 1);
 });
 
 test('mover una base lleva sus entradas, que no se mueven por separado', () => {

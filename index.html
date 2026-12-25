@@ -5,6 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="color-scheme" content="light dark">
   <title>Segundo cerebro</title>
+  <meta name="theme-color" content="#1f4b5c">
   <link rel="icon" href="img/favicon-32.png" sizes="32x32" type="image/png">
   <link rel="icon" href="img/favicon.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="img/apple-touch-icon.png">
@@ -23,14 +24,21 @@
       <button class="principal abrir-nuevo" type="button" popovertarget="menu-nuevo" aria-haspopup="true" aria-label="Crear nuevo">+ Nuevo</button>
       <p id="menu-error" class="error" role="alert" hidden></p>
       <ul id="arbol"></ul>
+      <button id="ir-ajustes" class="nodo" type="button">Ajustes</button>
     </nav>
     <div id="fondo-menu" hidden></div>
     <main>
       <p id="error" class="error" role="alert" hidden></p>
+      <div id="aviso-copia" role="status" hidden>
+        <p id="aviso-copia-texto"></p>
+        <button id="aviso-copia-descargar" class="principal" type="button">Descargar copia</button>
+        <button id="aviso-copia-despues" type="button">Después</button>
+      </div>
       <section id="lector" aria-labelledby="lector-titulo" hidden>
         <header>
-          <button id="lector-volver" type="button">← Volver</button>
+          <button id="lector-volver" type="button" aria-label="Volver">←<span> Volver</span></button>
           <label>Carpeta <select id="lector-carpeta"></select></label>
+          <button id="lector-fijar" type="button" aria-label="Fijar arriba" title="Fijar arriba en las listas"></button>
           <button id="lector-modo" class="principal" type="button"></button>
           <button id="lector-cerrar" type="button">Cerrar</button>
         </header>
@@ -64,7 +72,20 @@
           <ul id="lista-vuelta"></ul>
         </section>
       </section>
+      <section id="zona-tareas" aria-labelledby="tareas-titulo" hidden>
+        <h2 id="tareas-titulo"></h2>
+        <p id="tareas-dia" class="suave"></p>
+        <form id="form-tarea">
+          <input id="tarea-texto" placeholder="Nueva tarea" aria-label="Nueva tarea" maxlength="500" autocomplete="off" enterkeyhint="done">
+          <input id="tarea-fecha" type="date" max="9999-12-31" aria-label="Fecha de la tarea">
+          <span id="campo-tarea-carpeta"><select id="tarea-carpeta" aria-label="Carpeta de la tarea"></select></span>
+          <button type="submit">Agregar</button>
+        </form>
+        <p id="tareas-error" class="error" role="alert" hidden></p>
+        <div id="lista-tareas"></div>
+      </section>
       <div id="zona-notas">
+        <ul id="bases-carpeta" aria-label="Bases de datos"></ul>
         <p id="resumen" role="status"></p>
         <ul id="notas"></ul>
         <div id="vacio" hidden>
@@ -89,20 +110,80 @@
         <p id="base-aviso" class="error" role="alert" hidden></p>
         <div id="vista"></div>
       </div>
+      <div id="zona-ajustes" hidden>
+        <h2>Ajustes</h2>
+        <p id="ajustes-error" class="error" role="alert" hidden></p>
+        <section>
+          <h3>Copia de seguridad</h3>
+          <p>Tus notas están solo en este dispositivo. La copia es un ZIP con un archivo .md por nota y todo lo necesario para restaurar la app aquí o en otro dispositivo. No va cifrada: quien la abra puede leer tus notas.</p>
+          <p id="copia-ultima" class="suave"></p>
+          <div class="fila">
+            <button id="copia-descargar" class="principal" type="button">Descargar copia</button>
+            <button id="copia-restaurar" type="button">Restaurar copia</button>
+            <input id="copia-archivo" type="file" accept=".zip,application/zip" aria-label="Archivo de la copia" hidden>
+          </div>
+        </section>
+        <section>
+          <h3>Papelera</h3>
+          <p id="papelera-vacia" class="suave">Lo que borres queda aquí 30 días.</p>
+          <ul id="papelera" class="lotes"></ul>
+          <button id="papelera-vaciar" class="peligro" type="button">Vaciar papelera</button>
+        </section>
+        <section id="seccion-archivadas">
+          <h3>Áreas archivadas</h3>
+          <ul id="archivadas" class="lotes"></ul>
+        </section>
+        <section>
+          <h3>Instalar la app</h3>
+          <p id="instalar-texto"></p>
+          <button id="instalar" class="principal" type="button">Instalar</button>
+        </section>
+      </div>
     </main>
   </div>
 
-  <div id="menu-nuevo" popover aria-label="Crear">
+  <div id="menu-nuevo" class="menu-flotante" popover aria-label="Crear">
     <button id="nueva" type="button"><span class="icono-nota" aria-hidden="true"></span>Nueva nota</button>
     <button id="nueva-carpeta" type="button"><span class="icono-carpeta" aria-hidden="true"></span>Nueva carpeta</button>
     <button id="nueva-base" type="button"><span class="icono-base" aria-hidden="true"></span>Nueva base de datos</button>
   </div>
+
+  <div id="menu-fecha" class="menu-flotante" popover aria-label="Cambiar fecha">
+    <button type="button" data-dias="0">Hoy</button>
+    <button type="button" data-dias="1">Mañana</button>
+    <button type="button" data-dias="lunes">Próximo lunes</button>
+    <form id="form-fecha">
+      <input id="otra-fecha" type="date" max="9999-12-31" aria-label="Otra fecha">
+      <button type="submit">Usar</button>
+    </form>
+    <button id="quitar-fecha" type="button">Quitar fecha</button>
+  </div>
+
+  <div id="aviso" role="status" hidden>
+    <span id="aviso-texto"></span>
+    <button id="aviso-accion" type="button"></button>
+  </div>
+
+  <dialog id="dialogo-pregunta" aria-labelledby="pregunta-texto">
+    <form method="dialog">
+      <p id="pregunta-texto"></p>
+      <div class="acciones">
+        <button value="no">Cancelar</button>
+        <button id="pregunta-si" class="principal" value="si"></button>
+      </div>
+    </form>
+  </dialog>
 
   <dialog id="dialogo-carpeta" aria-labelledby="carpeta-titulo">
     <form id="form-carpeta">
       <h2 id="carpeta-titulo"></h2>
       <label>Nombre <input id="carpeta-nombre" maxlength="60" autocomplete="off"></label>
       <label>Dentro de <select id="carpeta-padre"></select></label>
+      <div id="carpeta-orden" class="fila">
+        <button id="carpeta-subir" type="button">↑ Subir</button>
+        <button id="carpeta-bajar" type="button">↓ Bajar</button>
+        <button id="carpeta-archivar" type="button">Archivar</button>
+      </div>
       <p id="carpeta-error" class="error" role="alert" hidden></p>
       <div class="acciones">
         <button id="carpeta-borrar" class="peligro" type="button">Borrar</button>
@@ -154,9 +235,14 @@
   <script src="markdown.js"></script>
   <script src="carpetas.js"></script>
   <script src="bases.js"></script>
+  <script src="papelera.js"></script>
   <script src="notas.js"></script>
+  <script src="tareas.js"></script>
+  <script src="copia.js"></script>
   <script src="app.js"></script>
   <script src="vistas.js"></script>
   <script src="menu.js"></script>
+  <script src="hoy.js"></script>
+  <script src="ajustes.js"></script>
 </body>
 </html>

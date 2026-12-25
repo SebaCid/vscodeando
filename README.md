@@ -1,8 +1,13 @@
 # Segundo cerebro
 
-App web para tomar notas, enlazarlas y organizarlas por áreas de la vida y en bases de datos. Funciona en teléfono y computador.
+App web para tomar notas, enlazarlas, organizar tareas y llevar bases de datos. Funciona en teléfono y computador, también sin conexión.
 
-Permite crear, editar y borrar notas, asignar cada una a un área (o dejarla en «Sin clasificar»), cambiar las áreas y encontrar notas con un buscador que no distingue tildes ni mayúsculas.
+- **Menú lateral:** carpetas dentro de carpetas, bases y notas sueltas. Las carpetas del primer nivel son las áreas de tu vida; se ordenan y se archivan. En el computador se arrastra para mover y en el teléfono se elige la carpeta en la nota.
+- **+ Nuevo:** crea una nota, una carpeta o una base de datos en el lugar que estás viendo.
+- **Leer y editar:** un botón alterna entre ambas vistas (Ctrl+E o ⌘E). Los cambios se guardan solos.
+- **Hoy:** tareas atrasadas y de hoy, con tarea rápida y cambio de fecha. Cada carpeta muestra además sus tareas pendientes.
+- **Buscador:** no distingue tildes ni mayúsculas.
+- **Ajustes:** copia de seguridad, papelera de 30 días, áreas archivadas e instalación.
 
 ## Cómo se escribe
 
@@ -12,7 +17,7 @@ Las notas usan Markdown con la sintaxis de Obsidian:
 | --- | --- |
 | `[[Nota]]`, `[[Nota\|texto]]`, `[[Nota#Título]]` | Enlace a otra nota. Al escribir `[[` aparecen sugerencias |
 | `- [ ] Pagar la luz` | Tarea que se marca al leer la nota |
-| `📅 2026-12-31` | Fecha de una tarea (formato del complemento Tasks). Por ahora solo se muestra |
+| `- [ ] Pagar la luz 📅 2026-12-31` | Tarea que aparece en Hoy desde ese día (formato del complemento Tasks) |
 | `#idea` | Etiqueta. Al tocarla se buscan las notas que la llevan |
 | `==texto==`, `**texto**`, `# Título`, tablas, código | Formato |
 
@@ -33,30 +38,34 @@ Una base reúne notas que comparten propiedades, como en Notion. Cada entrada es
 - **Gráficos:** barras, línea por mes y proporción. Cuentan entradas o suman una propiedad numérica.
 - Cada vista guarda sus filtros, su orden y las propiedades que muestra. Cambiar una vista nunca cambia las notas.
 
-Una nota pertenece a una sola base y toma su área. Si borras una base, sus notas se conservan sin esas propiedades.
+Una nota pertenece a una sola base y va en la misma carpeta. Si borras una base, sus notas se conservan sin esas propiedades, que vuelven si recuperas la base de la papelera.
 
 ## Cómo ejecutarla
 
 Descarga el repositorio y abre `index.html` en el navegador. No hay que instalar nada.
 
-Para probarla en el teléfono, con el computador y el teléfono en la misma red wifi, ejecuta en la carpeta del proyecto:
+Para instalarla en el teléfono hace falta publicarla en una dirección `https`, por ejemplo con GitHub Pages: basta con copiar los archivos, sin ningún paso previo. Al abrirla, el menú del navegador ofrece instalarla y desde ahí funciona sin conexión.
+
+Para probarla en este computador como si estuviera publicada:
 
 ```sh
-python3 -m http.server 8000
+python3 -m http.server 8000 --bind 127.0.0.1
 ```
 
-Luego abre `http://IP-DE-TU-COMPUTADOR:8000` en el teléfono. Mientras el comando esté activo, cualquiera en esa red puede abrir la app, pero no ver tus notas.
+Luego abre `http://localhost:8000`.
 
 ## Dónde se guardan las notas
 
 Solo en el navegador donde las escribes (`localStorage`). No se envían a ningún servidor ni al repositorio. Esto implica que:
 
-- El teléfono y el computador no comparten notas.
-- Si borras los datos del navegador, pierdes las notas. Todavía no hay copia de seguridad.
-- El navegador también puede borrarlas por su cuenta: Safari lo hace [tras siete días de uso sin abrir el sitio](https://developer.mozilla.org/docs/Web/API/Storage_API/Storage_quotas_and_eviction_criteria). Por ahora, no guardes aquí nada que no puedas perder.
-- Las notas tampoco pasan de una dirección a otra: las que escribas abriendo el archivo no aparecen en `http://…`.
+- El teléfono y el computador no comparten notas. Para pasarlas, descarga una copia y restáurala en el otro.
+- Si borras los datos del navegador, pierdes las notas. La app recuerda hacer una copia cada siete días.
+- El navegador también puede borrarlas por su cuenta: Safari lo hace [tras siete días de uso sin abrir el sitio](https://developer.mozilla.org/docs/Web/API/Storage_API/Storage_quotas_and_eviction_criteria), salvo que la app esté instalada.
+- Las notas no pasan de una dirección a otra: las que escribas abriendo el archivo no aparecen en `http://…`.
 
-Este repositorio es público: no guardes en él notas personales ni contraseñas.
+La copia es un ZIP con cada nota como archivo `.md` en su carpeta, con sus propiedades al comienzo, para abrirlas en Obsidian u otro editor. Incluye además `segundo-cerebro.json`, que es lo que se usa al restaurar: los cambios que hagas en los `.md` no vuelven a la app. Restaurar reemplaza todo lo que haya. La copia no va cifrada.
+
+Este repositorio es público: no guardes en él notas personales, copias de seguridad ni contraseñas.
 
 ## Tecnología
 
@@ -67,10 +76,18 @@ HTML, CSS y JavaScript, sin compilación. Para una app de este tamaño basta con
 | `index.html` | Estructura de la pantalla |
 | `estilos.css` | Diseño para teléfono, computador y modo oscuro |
 | `notas.js` | Datos, guardado, búsqueda y enlaces |
+| `carpetas.js` | Árbol de carpetas y áreas |
+| `tareas.js` | Tareas escritas en las notas y sus fechas |
+| `papelera.js` | Borrar y recuperar |
+| `copia.js` | Copia de seguridad en ZIP |
 | `bases.js` | Propiedades, filtros, orden y datos de los gráficos |
 | `markdown.js` | Conversión de Markdown y sintaxis de Obsidian |
-| `app.js` | Pantallas de notas, lectura y áreas |
+| `app.js` | Lista de notas, lectura y edición |
+| `menu.js` | Menú lateral, carpetas y «+ Nuevo» |
+| `hoy.js` | Hoy y tareas de cada carpeta |
+| `ajustes.js` | Copia, papelera, áreas archivadas e instalación |
 | `vistas.js` | Pantallas de las bases y sus vistas |
+| `sw.js`, `manifest.webmanifest` | Uso sin conexión e instalación. Un archivo nuevo se agrega a la lista de `sw.js` |
 | `img/` | Logo e iconos |
 
 ## Pruebas

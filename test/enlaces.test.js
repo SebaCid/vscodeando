@@ -1,6 +1,7 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const { crearAlmacen, enlacesDeVuelta, resolverEnlace, sugerirTitulos } = require('../notas.js');
+const Tareas = require('../tareas.js');
 
 function almacenCon(...notas) {
   const m = new Map();
@@ -45,8 +46,9 @@ test('sugiere primero los títulos que empiezan igual', () => {
 
 test('marcar una tarea cambia solo su línea', () => {
   const [a, id] = almacenCon(['Lista', '- [ ] uno\n- [x] dos [ ]\ntexto']);
-  a.alternarTarea(id, 0);
-  a.alternarTarea(id, 1);
+  const alternar = (notaId, linea) => a.cambiar((d) => Tareas.alternar(d, { notaId, linea }));
+  alternar(id, 0);
+  alternar(id, 1);
   assert.equal(texto(a, id), '- [x] uno\n- [ ] dos [ ]\ntexto');
-  assert.throws(() => a.alternarTarea(id, 2), /no se pudo marcar/);
+  assert.throws(() => alternar(id, 2), /no se pudo actualizar/);
 });

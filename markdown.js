@@ -114,7 +114,14 @@
     return { texto: lineas.join('\n'), tareas };
   }
 
-  const api = { aHtml, resumir };
+  // Tareas del texto, con su línea y lo que sigue a la casilla en esa línea.
+  function tareas(texto) {
+    const tokens = md.parse(texto, {});
+    return tokens.flatMap((t, i) => (t.type === 'list_item_open' && t.meta
+      ? [{ ...t.meta, texto: tokens[i + 2].content.split('\n')[0] }] : []));
+  }
+
+  const api = { aHtml, resumir, tareas };
   if (typeof module !== 'undefined') module.exports = api;
   else raiz.Markdown = api;
 })(globalThis);

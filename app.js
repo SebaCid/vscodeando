@@ -3,7 +3,8 @@
 const $ = (id) => document.getElementById(id);
 const almacen = Notas.crearAlmacen(localStorage);
 
-let datos = { carpetas: [], notas: [], bases: [] };
+let datos = { carpetas: [], notas: [], bases: [], papelera: [] };
+let pantalla = 'hoy'; // 'hoy', 'ajustes' o null = notas o base
 let carpetaActiva = null; // null = todas las notas
 let baseActiva = null; // base abierta; si hay una, manda sobre carpetaActiva
 let camino = []; // ids de las notas abiertas al seguir enlaces; la última es la que se lee
@@ -31,6 +32,44 @@ function intentar(idError, accion) {
       ? 'No queda espacio en este navegador. El cambio no se guardó.' : e.message);
     return false;
   }
+}
+
+// Pregunta antes de algo que no se puede deshacer.
+let respuestas = {};
+function preguntar(texto, accion, alAceptar, alCancelar) {
+  respuestas = { alAceptar, alCancelar };
+  $('pregunta-texto').textContent = texto;
+  $('pregunta-si').textContent = accion;
+  $('dialogo-pregunta').returnValue = '';
+  $('dialogo-pregunta').showModal();
+}
+$('dialogo-pregunta').onclose = () => {
+  const { alAceptar, alCancelar } = respuestas;
+  if ($('dialogo-pregunta').returnValue === 'si') alAceptar();
+  else alCancelar?.();
+};
+
+// Mensaje breve al pie, con una acción opcional.
+let finAviso = 0;
+function avisar(texto, accion = '', alPulsar) {
+  $('aviso-texto').textContent = texto;
+  $('aviso-accion').textContent = accion;
+  $('aviso-accion').hidden = !accion;
+  $('aviso-accion').onclick = () => { $('aviso').hidden = true; alPulsar(); };
+  $('aviso').hidden = false;
+  clearTimeout(finAviso);
+  finAviso = setTimeout(() => { $('aviso').hidden = true; }, accion ? 12000 : 5000);
+}
+
+// Envía algo a la papelera y ofrece deshacerlo.
+function tirar(idError, fn, mensaje) {
+  if (!intentar(idError, () => almacen.cambiar(fn))) return false;
+  const lote = almacen.leer().papelera.at(-1);
+  avisar(mensaje, 'Deshacer', () => {
+    intentar('error', () => almacen.cambiar((d) => Papelera.recuperar(d, lote.id)));
+    pintar();
+  });
+  return true;
 }
 
 const fecha = (ms) => new Date(ms).toLocaleDateString('es', { day: 'numeric', month: 'short', year: 'numeric' });
@@ -82,9 +121,16 @@ function pintarContenido() {
   const leyendo = camino.length > 0;
   document.body.classList.toggle('editando', !!edicion);
   $('lector').hidden = !leyendo;
-  $('zona-notas').hidden = leyendo || baseActiva !== null;
+  $('zona-notas').hidden = leyendo || pantalla || baseActiva !== null;
   $('zona-base').hidden = leyendo || baseActiva === null;
+  $('zona-ajustes').hidden = leyendo || pantalla !== 'ajustes';
+  const conTareas = pantalla === 'hoy' || (carpetaActiva !== null && !$('buscador').value.trim());
+  $('zona-tareas').hidden = leyendo || !conTareas;
+  if (!$('zona-tareas').hidden) pintarTareas();
+  pintarAvisoCopia();
   if (leyendo) pintarLector();
+  else if (pantalla === 'ajustes') pintarAjustes();
+  else if (pantalla) return;
   else if (baseActiva === null) pintarNotas();
   else pintarBase();
 }
@@ -105,13 +151,17 @@ function pintarNotas() {
   const lugar = carpetaActiva && Carpetas.nombreRuta(datos, carpetaActiva);
   const encontradas = Notas.buscarNotas(datos, { consulta, carpetaId: carpetaActiva });
 
+  const dentro = !consulta && carpetaActiva && Carpetas.conDescendientes(datos, carpetaActiva);
+  $('bases-carpeta').replaceChildren(...datos.bases.filter((b) => dentro && dentro.has(b.carpetaId)).map((b) =>
+    crear('li', {}, boton(b.nombre, () => irA({ baseId: b.id })))));
+
   $('resumen').textContent = encontradas.length
     ? plural(encontradas.length) + (lugar ? ` en ${lugar}` : '') + (consulta ? ` con «${consulta}»` : '') : '';
 
   $('notas').replaceChildren(...encontradas.map((n) => {
     const { titulo, texto, tareas } = resumen(n);
     const b = crear('button', { type: 'button', className: 'nota' },
-      crear('span', { className: 'nota-titulo', textContent: titulo }),
+      crear('span', { className: 'nota-titulo', textContent: (n.fijada ? '★ ' : '') + titulo }),
       crear('span', { className: 'nota-texto', textContent: texto }),
       crear('span', { className: 'nota-pie' },
         crear('span', { className: 'etiqueta', textContent: Carpetas.nombreRuta(datos, n.carpetaId) }),
@@ -158,6 +208,8 @@ function pintarLector() {
   llenarCarpetas($('lector-carpeta'), nota.carpetaId);
   $('lector-carpeta').disabled = !!nota.baseId; // va con su base
   $('lector-titulo').textContent = nota.titulo || 'Sin título';
+  $('lector-fijar').textContent = nota.fijada ? '★' : '☆';
+  $('lector-fijar').setAttribute('aria-pressed', !!nota.fijada);
   $('lector-modo').textContent = edicion ? 'Leer' : 'Editar';
   $('lector-modo').title = `${edicion ? 'Ver la nota con formato' : 'Editar la nota'} (${esMac ? '⌘' : 'Ctrl+'}E)`;
   for (const id of ['campo-titulo', 'nota-escritura']) $(id).hidden = !edicion;
@@ -202,7 +254,7 @@ $('lector-texto').onclick = (e) => {
     else nuevaNota({ titulo });
   } else if (e.target.matches('[data-linea]')) {
     const { linea } = e.target.dataset;
-    intentar('lector-error', () => almacen.alternarTarea(camino.at(-1), Number(linea)));
+    intentar('lector-error', () => almacen.cambiar((d) => Tareas.alternar(d, { notaId: camino.at(-1), linea: Number(linea) })));
     pintar();
     $('lector-texto').querySelector(`[data-linea="${linea}"]`)?.focus();
   }
@@ -213,6 +265,13 @@ $('lector-volver').onclick = () => {
   abrirNota(camino.at(-1));
 };
 $('lector-modo').onclick = alternarModo;
+$('lector-fijar').onclick = () => {
+  intentar('lector-error', () => almacen.cambiar((d) => {
+    const nota = d.notas.find((n) => n.id === camino.at(-1));
+    if (nota.fijada) delete nota.fijada; else nota.fijada = true;
+  }));
+  pintar();
+};
 $('lector-cerrar').onclick = cerrarLector;
 $('lector-carpeta').onchange = () => {
   mover('nota', camino.at(-1), $('lector-carpeta').value || null);
@@ -260,7 +319,13 @@ function guardarEdicion(conTitulo) {
 // Guarda antes de ir a otro lado. Una nota nueva que quedó tal cual se descarta.
 function terminarEdicion() {
   if (!edicion) return true;
-  if (!guardarEdicion(true) && !confirm('No se pudieron guardar los últimos cambios. ¿Salir y perderlos?')) return false;
+  if (!guardarEdicion(true)) {
+    preguntar('No se pudieron guardar los últimos cambios. Si sales, se pierden. Puedes copiar el texto antes.', 'Salir sin guardar', () => {
+      edicion = null;
+      pintar();
+    });
+    return false;
+  }
   const { id, nueva } = edicion;
   edicion = null;
   const nota = datos.notas.find((n) => n.id === id);
@@ -308,6 +373,7 @@ function nuevaNota({ titulo, baseId = '', valores = {} } = {}) {
   datos = almacen.leer();
   mostrarEnMenu(nota.carpetaId);
   mostrarError('lector-error', '');
+  navigator.storage?.persist?.().catch(() => {}); // pide que el navegador no borre los datos por su cuenta
   editar(nota, { titulo: nota.titulo, valores: JSON.stringify(nota.valores) });
   scrollTo(0, 0);
   if (titulo) return $('nota-texto').focus({ preventScroll: true });
@@ -342,8 +408,8 @@ document.addEventListener('keydown', (e) => {
 });
 
 $('borrar').onclick = () => {
-  if (!confirm('¿Borrar esta nota? No se puede recuperar.')) return;
-  if (!intentar('lector-error', () => almacen.borrarNota(edicion.id))) return;
+  guardarEdicion(true);
+  if (!tirar('lector-error', (d) => Papelera.tirarNota(d, edicion.id), 'La nota está en la papelera.')) return;
   clearTimeout(guardadoPendiente);
   edicion = null;
   pintar();
@@ -475,9 +541,17 @@ for (const b of $('formato').children) {
   b.onclick = () => formatos[b.dataset.formato]();
 }
 
+let buscandoDesde = null; // pantalla a la que se vuelve al limpiar el buscador
 $('buscador').oninput = () => {
+  if (pantalla && $('buscador').value) { // se busca en todo y al limpiar se vuelve
+    buscandoDesde = pantalla;
+    pantalla = null;
+  } else if (buscandoDesde && !$('buscador').value) {
+    pantalla = buscandoDesde;
+    buscandoDesde = null;
+  }
   if (camino.length) cerrarLector(); // los resultados reemplazan a la nota
-  else pintarContenido();
+  else pintar();
 };
 window.addEventListener('storage', () => { // cambios hechos en otra pestaña
   const antes = edicion && datos.notas.find((n) => n.id === edicion.id);
@@ -485,4 +559,4 @@ window.addEventListener('storage', () => { // cambios hechos en otra pestaña
   pintar();
   if (edicion && intacta) llenarEdicion(datos.notas.find((n) => n.id === edicion.id));
 });
-document.addEventListener('DOMContentLoaded', pintar); // cuando ya cargaron vistas.js y menu.js
+document.addEventListener('DOMContentLoaded', pintar); // cuando ya cargaron las demás pantallas

@@ -21,6 +21,7 @@
   }
 
   const nombreRuta = (datos, id) => ruta(datos, id).map((c) => c.nombre).join(' › ') || 'Sin carpeta';
+  const archivada = (datos, id) => !!ruta(datos, id)[0]?.archivada;
   const color = (datos, id) => ruta(datos, id)[0]?.color;
 
   // Ids de la carpeta y de todo lo que cuelga de ella.
@@ -30,9 +31,15 @@
     return ids;
   }
 
-  // Todas en el orden del árbol, con su nivel, para los menús desplegables.
-  const enOrden = (datos, padreId = null, nivel = 0) =>
-    hijas(datos, padreId).flatMap((c) => [{ ...c, nivel }, ...enOrden(datos, c.id, nivel + 1)]);
+  // En el orden del árbol, con su nivel, para los menús desplegables. No incluye
+  // las áreas archivadas, salvo la que contiene la carpeta elegida.
+  function enOrden(datos, elegida = null) {
+    const area = ruta(datos, elegida)[0];
+    const recorrer = (padreId, nivel) => hijas(datos, padreId)
+      .filter((c) => !c.archivada || c === area)
+      .flatMap((c) => [{ ...c, nivel }, ...recorrer(c.id, nivel + 1)]);
+    return recorrer(null, 0);
+  }
 
   function validar(datos, nombre, padreId, idPropio) {
     const limpio = nombre.trim();
@@ -70,18 +77,28 @@
     }
     c.nombre = validar(datos, nombre, padreId, id);
     if (padreId === null && c.padreId !== null) c.color = colorLibre(datos);
-    if (padreId !== null) delete c.color;
+    if (padreId !== null) {
+      delete c.color;
+      delete c.archivada;
+    }
     c.padreId = padreId;
   }
 
-  // Mientras no haya papelera, solo se borran carpetas vacías.
-  function borrar(datos, id) {
-    const n = datos.notas.filter((x) => conDescendientes(datos, id).has(x.carpetaId)).length;
-    if (n) throw new Error(`Esta carpeta contiene ${n === 1 ? '1 nota' : `${n} notas`}. Muévelas o bórralas antes.`);
-    if (hijas(datos, id).length || datos.bases.some((b) => b.carpetaId === id)) {
-      throw new Error('Esta carpeta contiene otras carpetas o bases. Muévelas o bórralas antes.');
-    }
-    datos.carpetas = datos.carpetas.filter((c) => c.id !== id);
+  // Cambia el lugar entre sus hermanas: -1 sube, 1 baja.
+  function desplazar(datos, id, sentido) {
+    const c = buscar(datos, id);
+    const hermanas = hijas(datos, c.padreId).filter((h) => !h.archivada);
+    const otra = hermanas[hermanas.indexOf(c) + sentido];
+    if (!otra) return;
+    const [i, j] = [datos.carpetas.indexOf(c), datos.carpetas.indexOf(otra)];
+    [datos.carpetas[i], datos.carpetas[j]] = [otra, c];
+  }
+
+  // Un área archivada sale del menú y de Hoy, pero conserva todo.
+  function archivar(datos, id, si) {
+    const c = buscar(datos, id);
+    if (!c || c.padreId !== null) throw new Error('Solo se archivan las carpetas del primer nivel.');
+    if (si) c.archivada = true; else delete c.archivada;
   }
 
   // Las entradas de una base van siempre con ella.
@@ -110,7 +127,8 @@
   }
 
   const api = {
-    INICIALES, buscar, hijas, ruta, nombreRuta, color, conDescendientes, enOrden, crear, editar, borrar, moverNota, moverBase, migrar,
+    INICIALES, buscar, hijas, ruta, nombreRuta, color, colorLibre, archivada, conDescendientes, enOrden,
+    crear, editar, desplazar, archivar, moverNota, moverBase, migrar,
   };
   if (typeof module !== 'undefined') module.exports = api;
   else raizGlobal.Carpetas = api;

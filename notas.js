@@ -5,6 +5,7 @@
 
   const Bases = typeof module !== 'undefined' ? require('./bases.js') : raiz.Bases;
   const Carpetas = typeof module !== 'undefined' ? require('./carpetas.js') : raiz.Carpetas;
+  const Papelera = typeof module !== 'undefined' ? require('./papelera.js') : raiz.Papelera;
 
   const CLAVE = 'notas-por-area';
   // Sin crypto.randomUUID: no existe al abrir la app por http desde el teléfono.
@@ -71,6 +72,37 @@
     }
   }
 
+  // Crea o cambia una nota. La que pertenece a una base toma la carpeta de la base.
+  function ponerNota(datos, { id, carpetaId = null, titulo, texto, baseId = '', valores = {} }) {
+    titulo = titulo.trim();
+    texto = texto.trim();
+    const base = datos.bases.find((b) => b.id === baseId);
+    if (baseId && !base) throw new Error('Esa base ya no existe. Elige otra.');
+    if (base) carpetaId = base.carpetaId;
+    if (carpetaId !== null && !Carpetas.buscar(datos, carpetaId)) {
+      throw new Error('Esa carpeta ya no existe. Elige otra.');
+    }
+    titulo ||= texto ? '' : tituloLibre(datos);
+    const ahora = Date.now();
+    let nota = datos.notas.find((n) => n.id === id);
+    if (!nota) {
+      nota = { id: nuevoId(), creada: ahora };
+      datos.notas.push(nota);
+    }
+    const anterior = nota.titulo;
+    if (titulo && titulo !== anterior) validarTitulo(datos, titulo, nota.id);
+    Object.assign(nota, { carpetaId, titulo, texto, editada: ahora });
+    if (base) {
+      nota.baseId = baseId;
+      for (const p of base.propiedades) if (p.id in valores) Bases.ponerValor(nota, p, valores[p.id]);
+    } else {
+      delete nota.baseId;
+      delete nota.valores;
+    }
+    if (anterior && titulo && titulo !== anterior) renombrarEnlaces(datos, anterior, titulo);
+    return nota;
+  }
+
   function crearAlmacen(storage) {
     // Se lee antes de cada cambio para no pisar lo guardado en otra pestaña.
     function leer() {
@@ -80,13 +112,15 @@
           carpetas: Carpetas.INICIALES.map((c) => ({ ...c })),
           notas: [],
           bases: [],
+          papelera: [],
         };
       }
       const datos = JSON.parse(guardado);
       if (!datos || !Array.isArray(datos.carpetas ?? datos.areas) || !Array.isArray(datos.notas)) {
         throw new Error('Los datos guardados no tienen el formato esperado.');
       }
-      datos.bases ??= []; // guardado antes de que existieran las bases
+      datos.bases ??= []; // guardado antes de que existieran
+      datos.papelera ??= [];
       Carpetas.migrar(datos);
       return datos;
     }
@@ -94,6 +128,7 @@
     function cambiar(fn) {
       const datos = leer();
       const resultado = fn(datos);
+      Papelera.purgar(datos);
       storage.setItem(CLAVE, JSON.stringify(datos));
       return resultado;
     }
@@ -102,62 +137,25 @@
       leer,
       cambiar,
 
-      // Una nota que pertenece a una base toma la carpeta de la base.
-      guardarNota({ id, carpetaId = null, titulo, texto, baseId = '', valores = {} }) {
-        titulo = titulo.trim();
-        texto = texto.trim();
-        return cambiar((datos) => {
-          const base = datos.bases.find((b) => b.id === baseId);
-          if (baseId && !base) throw new Error('Esa base ya no existe. Elige otra.');
-          if (base) carpetaId = base.carpetaId;
-          if (carpetaId !== null && !Carpetas.buscar(datos, carpetaId)) {
-            throw new Error('Esa carpeta ya no existe. Elige otra.');
-          }
-          titulo ||= texto ? '' : tituloLibre(datos);
-          const ahora = Date.now();
-          let nota = datos.notas.find((n) => n.id === id);
-          if (!nota) {
-            nota = { id: nuevoId(), creada: ahora };
-            datos.notas.push(nota);
-          }
-          const anterior = nota.titulo;
-          if (titulo && titulo !== anterior) validarTitulo(datos, titulo, nota.id);
-          Object.assign(nota, { carpetaId, titulo, texto, editada: ahora });
-          if (base) {
-            nota.baseId = baseId;
-            for (const p of base.propiedades) if (p.id in valores) Bases.ponerValor(nota, p, valores[p.id]);
-          } else {
-            delete nota.baseId;
-            delete nota.valores;
-          }
-          if (anterior && titulo && titulo !== anterior) renombrarEnlaces(datos, anterior, titulo);
-          return nota;
-        });
-      },
+      guardarNota: (nota) => cambiar((datos) => ponerNota(datos, nota)),
 
-      // Marca o desmarca la casilla de una línea («- [ ]» o «- [x]»).
-      alternarTarea(id, linea) {
-        cambiar((datos) => {
-          const nota = datos.notas.find((n) => n.id === id);
-          const lineas = nota ? nota.texto.split('\n') : [];
-          const m = /^([^[]*\[)([ xX])(\][\s\S]*)$/.exec(lineas[linea] ?? '');
-          if (!m) throw new Error('La nota cambió y no se pudo marcar la tarea. Vuelve a intentarlo.');
-          lineas[linea] = m[1] + (m[2] === ' ' ? 'x' : ' ') + m[3];
-          nota.texto = lineas.join('\n');
-          nota.editada = Date.now();
-        });
-      },
-
+      // Definitivo. Lo que borra la persona va antes a la papelera (papelera.js).
       borrarNota(id) {
         cambiar((datos) => { datos.notas = datos.notas.filter((n) => n.id !== id); });
       },
 
+      // Pone los datos de una copia y devuelve los anteriores, para poder deshacer.
+      reemplazar(datos) {
+        const anteriores = leer();
+        storage.setItem(CLAVE, JSON.stringify(datos));
+        return anteriores;
+      },
     };
   }
 
   // Conserva el #Título y el texto alternativo de cada enlace.
   function renombrarEnlaces(datos, anterior, nuevo) {
-    for (const nota of datos.notas) {
+    for (const nota of [...datos.notas, ...datos.papelera.flatMap((l) => l.notas)]) {
       nota.texto = cambiarEnlaces(nota.texto, (destino, alias, todo) => {
         if (claveTitulo(destino) === claveTitulo(anterior)) return `[[${nuevo}${alias}]]`;
         const corte = destino.indexOf('#');
@@ -179,21 +177,22 @@
 
   // Encuentra las notas que contienen todas las palabras, sin distinguir tildes
   // ni mayúsculas, en el título, el texto, la carpeta, la base o las propiedades.
+  // Las fijadas van primero. Las áreas archivadas solo aparecen al buscar o abrirlas.
   function buscarNotas(datos, { consulta = '', carpetaId = null } = {}) {
     const palabras = normalizar(consulta).split(/\s+/).filter(Boolean);
     const dentro = carpetaId !== null && Carpetas.conDescendientes(datos, carpetaId);
     return datos.notas
-      .filter((n) => !dentro || dentro.has(n.carpetaId))
+      .filter((n) => (dentro ? dentro.has(n.carpetaId) : palabras.length > 0 || !Carpetas.archivada(datos, n.carpetaId)))
       .filter((n) => {
         const base = datos.bases.find((b) => b.id === n.baseId);
         const propiedades = base ? [base.nombre, ...base.propiedades.map((p) => Bases.textoDe(datos, n, p))] : [];
         const contenido = normalizar([n.titulo, n.texto, Carpetas.nombreRuta(datos, n.carpetaId), ...propiedades].join('\n'));
         return palabras.every((p) => contenido.includes(p));
       })
-      .sort((a, b) => b.editada - a.editada);
+      .sort((a, b) => !!b.fijada - !!a.fijada || b.editada - a.editada);
   }
 
-  const api = { CLAVE, crearAlmacen, tituloLibre, validarTitulo, buscarNotas, resolverEnlace, enlacesDeVuelta, sugerirTitulos };
+  const api = { CLAVE, crearAlmacen, ponerNota, tituloLibre, validarTitulo, buscarNotas, resolverEnlace, enlacesDeVuelta, sugerirTitulos };
   if (typeof module !== 'undefined') module.exports = api;
   else raiz.Notas = api;
 })(globalThis);

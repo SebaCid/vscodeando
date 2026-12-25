@@ -26,10 +26,13 @@ function mostrarEnMenu(carpetaId) {
   for (const c of Carpetas.ruta(datos, carpetaId)) abrirCarpeta(c.id);
 }
 
-// Muestra una carpeta (null = todas las notas) o una base en el panel principal.
-function irA({ carpetaId = null, baseId = null }) {
+// Muestra una carpeta (null = todas las notas), una base u otra pantalla.
+function irA({ carpetaId = null, baseId = null, pantalla: otra = null }) {
   if (!terminarEdicion()) return;
   camino = [];
+  pantalla = otra;
+  buscandoDesde = null;
+  hechasAhora.clear();
   baseActiva = baseId;
   carpetaActiva = carpetaId;
   $('buscador').value = '';
@@ -43,11 +46,11 @@ const carpetaAbierta = () => {
   return baseActiva === null ? carpetaActiva : baseActual().carpetaId;
 };
 
-const opcionesCarpeta = () => [['', 'Sin carpeta'],
-  ...Carpetas.enOrden(datos).map((c) => [c.id, '\u00a0\u00a0\u00a0'.repeat(c.nivel) + c.nombre])];
+const opcionesCarpeta = (elegida) => [['', 'Sin carpeta'],
+  ...Carpetas.enOrden(datos, elegida).map((c) => [c.id, '\u00a0\u00a0\u00a0'.repeat(c.nivel) + c.nombre])];
 
 function llenarCarpetas(select, valor) {
-  select.replaceChildren(...opcionesCarpeta().map(([v, t]) => crear('option', { value: v, textContent: t })));
+  select.replaceChildren(...opcionesCarpeta(valor).map(([v, t]) => crear('option', { value: v, textContent: t })));
   select.value = valor ?? '';
 }
 
@@ -80,7 +83,7 @@ function contenidoCarpeta(carpetaId) {
   const bases = datos.bases.filter((b) => b.carpetaId === carpetaId).map((b) => [b.nombre, b]).sort(orden);
   const notas = datos.notas.filter((n) => !n.baseId && n.carpetaId === carpetaId).map((n) => [resumen(n).titulo, n]).sort(orden);
   return [
-    ...Carpetas.hijas(datos, carpetaId).map(ramaCarpeta),
+    ...Carpetas.hijas(datos, carpetaId).filter((c) => !c.archivada).map(ramaCarpeta),
     ...bases.map(([nombre, b]) => crear('li', {}, filaMenu('base', b.id, nombre, () => { cerrarMenu(); irA({ baseId: b.id }); }, {
       actual: !camino.length && baseActiva === b.id,
       icono: colorear(crear('span', { className: 'icono-base', ariaHidden: 'true' }), carpetaId),
@@ -151,11 +154,17 @@ function mover(tipo, id, carpetaId) {
 
 function pintarMenu() {
   const todas = filaMenu('todas', null, 'Todas las notas', () => { cerrarMenu(); irA({}); },
-    { actual: !camino.length && baseActiva === null && carpetaActiva === null,
-      extra: [crear('span', { className: 'cantidad', textContent: datos.notas.length })] });
-  repintar($('arbol'), crear('li', {}, todas), ...contenidoCarpeta(null));
+    { actual: !camino.length && !pantalla && baseActiva === null && carpetaActiva === null,
+      extra: [crear('span', { className: 'cantidad', textContent: Notas.buscarNotas(datos).length })] });
+  const tareas = pendientesDeHoy();
+  const hoy = filaMenu('hoy', null, 'Hoy', () => { cerrarMenu(); irA({ pantalla: 'hoy' }); },
+    { actual: !camino.length && pantalla === 'hoy',
+      extra: tareas ? [crear('span', { className: 'cantidad', textContent: tareas })] : [] });
+  repintar($('arbol'), crear('li', {}, hoy), crear('li', { className: 'separada' }, todas), ...contenidoCarpeta(null));
+  $('ir-ajustes').toggleAttribute('aria-current', !camino.length && pantalla === 'ajustes');
 }
 recibir($('menu'), null, $('arbol'));
+$('ir-ajustes').onclick = () => { cerrarMenu(); irA({ pantalla: 'ajustes' }); };
 
 // --- Abrir y cerrar el menú ---
 
@@ -198,15 +207,15 @@ aplicarMenu();
 
 // --- Botón «+ Nuevo»: nota, carpeta o base de datos ---
 
-for (const b of document.querySelectorAll('.abrir-nuevo')) {
-  b.addEventListener('click', () => { // junto al botón, sin salirse de la pantalla
-    const r = b.getBoundingClientRect();
-    const { style } = $('menu-nuevo');
-    style.left = `${Math.min(r.left, innerWidth - 256)}px`;
-    style.top = r.bottom + 170 < innerHeight ? `${r.bottom + 6}px` : 'auto';
-    style.bottom = r.bottom + 170 < innerHeight ? 'auto' : `${innerHeight - r.top + 6}px`;
-  });
+// Pone un menú flotante junto a su botón, sin salirse de la pantalla.
+function ubicarMenu(m, b) {
+  const r = b.getBoundingClientRect();
+  const cabe = r.bottom + 44 * m.querySelectorAll('button').length + 30 < innerHeight;
+  m.style.left = `${Math.max(8, Math.min(r.left, innerWidth - 256))}px`;
+  m.style.top = cabe ? `${r.bottom + 6}px` : 'auto';
+  m.style.bottom = cabe ? 'auto' : `${innerHeight - r.top + 6}px`;
 }
+for (const b of document.querySelectorAll('.abrir-nuevo')) b.addEventListener('click', () => ubicarMenu($('menu-nuevo'), b));
 const alElegir = (accion) => () => { $('menu-nuevo').hidePopover(); accion(); };
 $('nueva').onclick = alElegir(() => { cerrarMenu(); nuevaNota(); });
 $('nueva-carpeta').onclick = alElegir(() => abrirDialogoCarpeta(null));
@@ -225,7 +234,9 @@ function abrirDialogoCarpeta(c) {
   llenarCarpetas($('carpeta-padre'), c ? c.padreId : carpetaAbierta());
   $('carpeta-padre').options[0].textContent = 'Ninguna (primer nivel)';
   for (const o of [...$('carpeta-padre').options]) if (excluidas.has(o.value)) o.remove();
-  $('carpeta-borrar').hidden = !c;
+  $('carpeta-borrar').hidden = $('carpeta-orden').hidden = !c;
+  $('carpeta-archivar').hidden = !c || c.padreId !== null;
+  if (c) ajustarOrden();
   $('carpeta-guardar').textContent = c ? 'Guardar' : 'Crear';
   $('dialogo-carpeta').showModal();
   $('carpeta-nombre').focus();
@@ -246,7 +257,34 @@ $('form-carpeta').onsubmit = (e) => {
   else pintarMenu();
 };
 $('carpeta-borrar').onclick = () => {
-  if (!intentar('carpeta-error', () => almacen.cambiar((d) => Carpetas.borrar(d, carpetaEditada.id)))) return;
+  const { id, nombre } = carpetaEditada;
+  const { notas, bases } = Papelera.contenido(datos, id);
+  const borrar = () => {
+    if (!tirar('carpeta-error', (d) => Papelera.tirarCarpeta(d, id), `La carpeta «${nombre}» está en la papelera.`)) return;
+    $('dialogo-carpeta').close();
+    pintar();
+  };
+  if (!notas.length && !bases.length) return borrar();
+  preguntar(`«${nombre}» contiene ${plural(notas.length)}${bases.length ? ` y ${bases.length === 1 ? '1 base' : `${bases.length} bases`}` : ''}. Todo irá a la papelera, donde queda 30 días.`,
+    'Borrar carpeta', borrar);
+};
+
+function ajustarOrden() {
+  const hermanas = Carpetas.hijas(datos, carpetaEditada.padreId).filter((c) => !c.archivada).map((c) => c.id);
+  $('carpeta-subir').disabled = hermanas[0] === carpetaEditada.id;
+  $('carpeta-bajar').disabled = hermanas.at(-1) === carpetaEditada.id;
+}
+for (const [boton, sentido] of [['carpeta-subir', -1], ['carpeta-bajar', 1]]) {
+  $(boton).onclick = () => {
+    intentar('carpeta-error', () => almacen.cambiar((d) => Carpetas.desplazar(d, carpetaEditada.id, sentido)));
+    pintar();
+    ajustarOrden();
+  };
+}
+$('carpeta-archivar').onclick = () => {
+  const { id, nombre } = carpetaEditada;
+  if (!intentar('carpeta-error', () => almacen.cambiar((d) => Carpetas.archivar(d, id, true)))) return;
   $('dialogo-carpeta').close();
-  pintar();
+  if (camino.length) pintar(); else irA({});
+  avisar(`«${nombre}» está archivada. Puedes volver a usarla desde Ajustes.`);
 };
