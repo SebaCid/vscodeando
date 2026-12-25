@@ -391,6 +391,8 @@ figure details :is(th, td) { padding: 4px 20px 4px 0; font-weight: 400; text-ali
   .mas { width: 44px; }
   #arbol ul { margin-left: 16px; }
   #ir-ajustes { min-height: 44px; }
+  .base-cabecera:has(#base-nombre) { flex-wrap: wrap; }
+  #base-nombre { flex-basis: 100%; }
   #form-tarea, #form-tarea:has(#campo-tarea-carpeta[hidden]) { grid-template-columns: repeat(6, minmax(0, 1fr)); }
   #form-tarea > * { grid-column: span 3; }
   #tarea-texto { grid-column: span 4; }
