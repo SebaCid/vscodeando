@@ -78,6 +78,16 @@ body:not(.sin-menu) #nuevo-barra { display: none; } /* basta con el del menú */
 .menu-flotante button { display: flex; align-items: center; gap: 12px; width: 100%; padding: 0 12px; border: 0; background: none; text-align: left; }
 .menu-flotante button:is(:hover, :focus-visible) { background: var(--fondo); }
 .menu-flotante :focus-visible { outline-offset: -3px; }
+#menu-opciones:focus { outline: none; }
+#menu-opciones .signo { width: 14px; text-align: center; }
+#opciones-nombre { margin: 0 0 4px; padding: 6px 12px 8px; border-bottom: 1px solid var(--linea); color: var(--suave); font-size: .875rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.elegido { outline: 2px solid var(--marca); outline-offset: -2px; }
+#dialogo-mover { width: min(440px, calc(100vw - 32px)); }
+#mover-titulo { overflow-wrap: anywhere; }
+#mover-destinos { max-height: 50vh; margin: 12px 0; padding: 0; overflow-y: auto; list-style: none; }
+#mover-destinos button { display: flex; align-items: center; gap: 10px; width: 100%; border: 0; background: none; text-align: left; }
+#mover-destinos button:not(:disabled):hover { background: var(--fondo); }
+#mover-destinos .nombre { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .icono-nota { width: 12px; height: 14px; margin: 0 1px; border: 2px solid var(--suave); border-radius: 2px; }
 .icono-carpeta { width: 14px; height: 12px; border-radius: 2px; background: var(--suave); }
 #form-fecha { display: flex; gap: 4px; padding: 4px 6px; }

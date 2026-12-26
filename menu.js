@@ -149,7 +149,7 @@ function recibir(el, carpetaId, marca) {
 }
 document.addEventListener('dragend', () => document.querySelector('.soltar')?.classList.remove('soltar'));
 
-function mover(tipo, id, carpetaId) {
+function mover(tipo, id, carpetaId, idError = 'menu-error') {
   const [lista, campo] = { nota: ['notas', 'carpetaId'], base: ['bases', 'carpetaId'], carpeta: ['carpetas', 'padreId'] }[tipo];
   const anterior = datos[lista].find((x) => x.id === id)?.[campo];
   if (anterior === carpetaId || (tipo === 'carpeta' && id === carpetaId)) return true; // se soltó donde estaba
@@ -158,7 +158,7 @@ function mover(tipo, id, carpetaId) {
     base: (d) => Carpetas.moverBase(d, id, destino),
     carpeta: (d) => Carpetas.editar(d, id, { nombre: Carpetas.buscar(d, id)?.nombre, padreId: destino }),
   }[tipo]);
-  const bien = intentar('menu-error', () => llevarA(carpetaId));
+  const bien = intentar(idError, () => llevarA(carpetaId));
   if (bien) {
     if (carpetaId) mostrarEnMenu(carpetaId);
     avisar(carpetaId ? `Movida a «${Carpetas.buscar(datos, carpetaId).nombre}».` : 'Movida fuera de las carpetas.', 'Deshacer', () => {
@@ -243,13 +243,13 @@ $('nueva-base').onclick = alElegir(() => { cerrarMenu(); abrirDialogoBase(null);
 
 let carpetaEditada = null;
 
-function abrirDialogoCarpeta(c) {
+function abrirDialogoCarpeta(c, padreId = carpetaAbierta()) {
   carpetaEditada = c;
   mostrarError('carpeta-error', '');
   $('carpeta-titulo').textContent = c ? `Carpeta ${c.nombre}` : 'Nueva carpeta';
   $('carpeta-nombre').value = c ? c.nombre : '';
   const excluidas = c ? Carpetas.conDescendientes(datos, c.id) : new Set();
-  llenarCarpetas($('carpeta-padre'), c ? c.padreId : carpetaAbierta());
+  llenarCarpetas($('carpeta-padre'), c ? c.padreId : padreId);
   $('carpeta-padre').options[0].textContent = 'Ninguna (primer nivel)';
   for (const o of [...$('carpeta-padre').options]) if (excluidas.has(o.value)) o.remove();
   $('carpeta-borrar').hidden = $('carpeta-orden').hidden = !c;
@@ -274,18 +274,19 @@ $('form-carpeta').onsubmit = (e) => {
   if (nueva) irA({ carpetaId: nueva.id });
   else pintarMenu();
 };
-$('carpeta-borrar').onclick = () => {
-  const { id, nombre } = carpetaEditada;
+$('carpeta-borrar').onclick = () => borrarCarpeta(carpetaEditada, 'carpeta-error');
+
+function borrarCarpeta({ id, nombre }, idError) {
   const { notas, bases } = Papelera.contenido(datos, id);
   const borrar = () => {
-    if (!tirar('carpeta-error', (d) => Papelera.tirarCarpeta(d, id), `La carpeta «${nombre}» está en la papelera.`)) return;
+    if (!tirar(idError, (d) => Papelera.tirarCarpeta(d, id), `La carpeta «${nombre}» está en la papelera.`)) return;
     $('dialogo-carpeta').close();
     pintar();
   };
   if (!notas.length && !bases.length) return borrar();
   preguntar(`«${nombre}» contiene ${plural(notas.length)}${bases.length ? ` y ${bases.length === 1 ? '1 base' : `${bases.length} bases`}` : ''}. Todo irá a la papelera, donde queda 30 días.`,
     'Borrar carpeta', borrar);
-};
+}
 
 function ajustarOrden() {
   const hermanas = Carpetas.hijas(datos, carpetaEditada.padreId).filter((c) => !c.archivada).map((c) => c.id);

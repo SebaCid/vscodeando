@@ -1,9 +1,9 @@
 'use strict';
 
-// Mover con el dedo: se mantiene presionada una nota, carpeta o base y se suelta
-// sobre una carpeta del menú. Con el mouse se usa el arrastre del navegador (menu.js).
+// Mantener presionada una nota, carpeta o base abre sus opciones (opciones.js).
+// Si después se mueve el dedo, se arrastra hasta una carpeta del menú. Con el mouse se usa el arrastre del navegador (menu.js).
 
-const ESPERA_TOQUE = 450; // ms presionando antes de levantar el elemento
+const ESPERA_TOQUE = 450; // ms presionando antes de abrir las opciones
 const ESPERA_ABRIR = 700; // ms sobre una carpeta cerrada antes de abrirla
 let arrastre = null;
 
@@ -14,21 +14,28 @@ function empezarArrastre(e) {
   const { clientX: x, clientY: y } = e.touches[0];
   // El menú se repinta durante el arrastre: los eventos siguen llegando a
   // e.target aunque salga de la página, pero ya no al documento.
-  arrastre = { el, objetivo: e.target, x, y, activo: false, espera: setTimeout(levantar, ESPERA_TOQUE) };
+  arrastre = { el, objetivo: e.target, x, y, listo: false, activo: false, espera: setTimeout(presionar, ESPERA_TOQUE) };
   e.target.addEventListener('touchmove', seguirDedo, { passive: false });
   e.target.addEventListener('touchend', soltarDedo);
   e.target.addEventListener('touchcancel', cancelarDedo);
 }
 
+function presionar() {
+  arrastre.listo = true;
+  navigator.vibrate?.(15);
+  abrirOpciones(arrastre.el, arrastre.x, arrastre.y);
+}
+
 function levantar() {
+  cerrarOpciones();
   const [tipo, id] = arrastre.el.dataset.mover.split(':');
   const base = tipo === 'nota' && datos.bases.find((b) => b.id === notaPorId(id)?.baseId);
   if (base) {
+    arrastre.fijo = true;
     avisar(`Esta nota va en la carpeta de su base «${base.nombre}».`);
     return;
   }
   Object.assign(arrastre, { activo: true, tipo, id });
-  navigator.vibrate?.(15);
   arrastre.fantasma = crear('div', { className: 'fantasma', textContent: arrastre.el.dataset.nombre });
   document.body.append(arrastre.fantasma);
   if (enTelefono.matches && !document.body.classList.contains('menu-abierto')) {
@@ -42,11 +49,14 @@ function levantar() {
 
 function seguirDedo(e) {
   const { clientX: x, clientY: y } = e.touches[0];
-  if (!arrastre.activo) {
-    if (Math.hypot(x - arrastre.x, y - arrastre.y) > 10) terminarArrastre(false); // está desplazando la página
+  const movio = Math.hypot(x - arrastre.x, y - arrastre.y) > 10;
+  if (!arrastre.listo) {
+    if (movio) terminarArrastre(false); // está desplazando la página
     return;
   }
   e.preventDefault();
+  if (!arrastre.activo && movio && !arrastre.fijo) levantar();
+  if (!arrastre.activo) return;
   Object.assign(arrastre, { x, y });
   apuntar();
 }
@@ -86,7 +96,7 @@ function desplazarMenu() {
 }
 
 function soltarDedo(e) {
-  if (arrastre.activo) e.preventDefault(); // no cuenta como toque
+  if (arrastre.listo) e.preventDefault(); // no cuenta como toque
   terminarArrastre(true);
 }
 function cancelarDedo() { terminarArrastre(false); }

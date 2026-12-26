@@ -1,0 +1,99 @@
+'use strict';
+
+// Menú de una nota, carpeta o base: se abre al mantenerla presionada
+// (arrastrar.js) o con el botón derecho del mouse.
+
+let opcion = null; // { el, tipo, id, nombre, foco } del elemento con el menú abierto
+
+function abrirOpciones(el, x, y) {
+  cerrarOpciones();
+  const [tipo, id] = el.dataset.mover.split(':');
+  const deBase = tipo === 'nota' && notaPorId(id).baseId;
+  opcion = { el, tipo, id, nombre: el.dataset.nombre, foco: document.activeElement };
+  $('opciones-nombre').textContent = opcion.nombre;
+  $('opcion-nota-texto').textContent = tipo === 'base' ? 'Crear nueva entrada' : 'Crear nueva nota';
+  $('opcion-mover').disabled = !!deBase;
+  $('opcion-mover-texto').textContent = deBase ? 'Se mueve con su base' : 'Mover a…';
+  el.classList.add('elegido');
+  const m = $('menu-opciones');
+  m.showPopover();
+  // Junto al dedo y sin salirse de la pantalla.
+  const abajo = y + 24;
+  m.style.left = `${Math.max(8, Math.min(x, innerWidth - m.offsetWidth - 8))}px`;
+  m.style.top = `${abajo + m.offsetHeight + 8 < innerHeight ? abajo : Math.max(8, y - 24 - m.offsetHeight)}px`;
+  m.focus({ preventScroll: true });
+}
+
+function cerrarOpciones() {
+  if (!opcion) return;
+  const { el, foco } = opcion;
+  opcion = null;
+  el.classList.remove('elegido');
+  const conFoco = $('menu-opciones').contains(document.activeElement);
+  $('menu-opciones').hidePopover();
+  if (conFoco) foco.focus({ preventScroll: true });
+}
+
+// Un popover automático se cerraría al levantar el dedo que lo abrió: este se cierra aquí.
+document.addEventListener('pointerdown', (e) => { if (!$('menu-opciones').contains(e.target)) cerrarOpciones(); }, true);
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape') cerrarOpciones(); });
+$('menu-opciones').addEventListener('focusout', (e) => {
+  if (e.relatedTarget && !$('menu-opciones').contains(e.relatedTarget)) cerrarOpciones();
+});
+
+document.addEventListener('contextmenu', (e) => {
+  const el = e.target.closest?.('[data-mover]');
+  if (arrastre || !el) return; // con el dedo lo abre arrastrar.js
+  e.preventDefault();
+  abrirOpciones(el, e.clientX, e.clientY - 20);
+});
+
+const alOpcion = (accion) => () => {
+  const { el, tipo, id, nombre } = opcion;
+  cerrarOpciones();
+  accion({ tipo, id, nombre, error: el.closest('#menu') ? 'menu-error' : 'error' });
+};
+
+// Lo nuevo queda dentro de la carpeta, o junto a la nota o la base.
+const lugarDe = ({ tipo, id }) => (tipo === 'carpeta' ? id
+  : (tipo === 'base' ? datos.bases.find((b) => b.id === id) : notaPorId(id)).carpetaId);
+
+$('opcion-carpeta').onclick = alOpcion((o) => abrirDialogoCarpeta(null, lugarDe(o)));
+$('opcion-nota').onclick = alOpcion((o) => {
+  const carpetaId = lugarDe(o);
+  cerrarMenu();
+  if (!terminarEdicion()) return;
+  camino = [];
+  nuevaNota({ carpetaId, baseId: o.tipo === 'base' ? o.id : '' });
+});
+
+$('opcion-mover').onclick = alOpcion(({ tipo, id, nombre }) => {
+  const actual = tipo === 'carpeta' ? Carpetas.buscar(datos, id).padreId : lugarDe({ tipo, id });
+  const propias = tipo === 'carpeta' ? Carpetas.conDescendientes(datos, id) : new Set();
+  const destino = (carpetaId, texto, nivel, icono) => {
+    const b = crear('button', { type: 'button', disabled: carpetaId === actual, onclick: () => {
+      if (mover(tipo, id, carpetaId, 'mover-error')) $('dialogo-mover').close();
+    } }, ...(icono ? [icono] : []), crear('span', { className: 'nombre', textContent: texto }),
+    ...(carpetaId === actual ? [crear('span', { className: 'suave', textContent: 'Aquí está' })] : []));
+    b.style.paddingLeft = `${12 + nivel * 20}px`;
+    return crear('li', {}, b);
+  };
+  mostrarError('mover-error', '');
+  $('mover-titulo').textContent = `Mover «${nombre}» a`;
+  $('mover-destinos').replaceChildren(
+    destino(null, tipo === 'carpeta' ? 'Primer nivel' : 'Sin carpeta', 0),
+    ...Carpetas.enOrden(datos, actual).filter((c) => !propias.has(c.id))
+      .map((c) => destino(c.id, c.nombre, c.nivel, colorear(crear('span', { className: 'punto' }), c.id))),
+  );
+  $('dialogo-mover').showModal();
+});
+$('mover-cancelar').onclick = () => $('dialogo-mover').close();
+
+$('opcion-eliminar').onclick = alOpcion(({ tipo, id, nombre, error }) => {
+  if (!guardarEdicion(true)) return cerrarMenu(); // el motivo se muestra en la nota
+  if (tipo === 'carpeta') return borrarCarpeta(Carpetas.buscar(datos, id), error);
+  const bien = tipo === 'base'
+    ? tirar(error, (d) => Papelera.tirarBase(d, id), `La base «${nombre}» está en la papelera. Sus notas siguen aquí.`)
+    : tirar(error, (d) => Papelera.tirarNota(d, id), `La nota «${nombre}» está en la papelera.`);
+  if (bien) pintar();
+});

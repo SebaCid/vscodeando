@@ -168,8 +168,8 @@ function pintarNotas() {
         ...(tareas.total ? [crear('span', { textContent: `${tareas.hechas}/${tareas.total} tareas` })] : []),
         crear('span', { textContent: fecha(n.editada) })));
     colorear(b, n.carpetaId);
-    if (n.baseId) b.dataset.mover = `nota:${n.id}`; // va con su base: al intentarlo se explica
-    else hacerMovible(b, 'nota', n.id, titulo);
+    hacerMovible(b, 'nota', n.id, titulo);
+    if (n.baseId) b.draggable = false; // va con su base
     b.onclick = () => abrirNota(n.id);
     return crear('li', {}, b);
   }));
@@ -362,9 +362,8 @@ function alternarModo() {
   scrollTo(0, parte * recorrido()); // la misma altura aproximada del texto
 }
 
-// Crea la nota en el lugar que se está viendo y la abre para escribir.
-function nuevaNota({ titulo, baseId = '', valores = {} } = {}) {
-  const carpetaId = carpetaAbierta();
+// Crea la nota en el lugar que se está viendo, o en el indicado, y la abre para escribir.
+function nuevaNota({ titulo, baseId = '', valores = {}, carpetaId = carpetaAbierta() } = {}) {
   if (!terminarEdicion()) return;
   let nota;
   if (!intentar(camino.length ? 'lector-error' : 'error', () => {
