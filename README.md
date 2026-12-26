@@ -4,7 +4,7 @@ App web para tomar notas, enlazarlas, organizar tareas y llevar bases de datos. 
 
 - **Menú lateral:** carpetas dentro de carpetas, bases y notas sueltas. Las carpetas del primer nivel son las áreas de tu vida; se ordenan y se archivan. Para mover una nota se arrastra a una carpeta; en el teléfono, manteniéndola presionada y moviendo el dedo. Si se mantiene presionada sin moverla, o con el botón derecho del mouse, se abre un menú para crear una carpeta o una nota ahí mismo, moverla o eliminarla. También se elige la carpeta dentro de la nota. En el teléfono, el menú se abre deslizando el dedo hacia la derecha.
 - **Botón +:** crea una nota, una carpeta o una base de datos en el lugar que estás viendo.
-- **Leer y editar:** un botón alterna entre ambas vistas (Ctrl+E o ⌘E). Los cambios se guardan solos.
+- **Leer y editar:** un botón alterna entre ambas vistas; muestra un ojo al leer y un lápiz al editar (Ctrl+E o ⌘E). Los cambios se guardan solos.
 - **Hoy:** tareas atrasadas y de hoy, con tarea rápida y cambio de fecha. Cada carpeta muestra además sus tareas pendientes.
 - **Buscador:** no distingue tildes ni mayúsculas.
 - **Ajustes:** apariencia (modo claro u oscuro, estilo, forma, color principal y color de cada nivel de título), formato de fecha (día/mes/año, mes/día/año, año-mes-día y otros), copia de seguridad, papelera de 30 días, áreas archivadas e instalación.

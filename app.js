@@ -240,8 +240,10 @@ function pintarLector() {
   $('lector-titulo').textContent = nota.titulo || 'Sin título';
   $('lector-fijar').textContent = nota.fijada ? '★' : '☆';
   $('lector-fijar').setAttribute('aria-pressed', !!nota.fijada);
-  $('lector-modo').textContent = edicion ? 'Leer' : 'Editar';
-  $('lector-modo').title = `${edicion ? 'Ver la nota con formato' : 'Editar la nota'} (${esMac ? '⌘' : 'Ctrl+'}E)`;
+  // El ícono muestra el modo actual (estilos.css): un ojo al leer y un lápiz al editar.
+  const cambio = edicion ? 'Editando. Pasar a leer' : 'Leyendo. Pasar a editar';
+  $('lector-modo').setAttribute('aria-label', cambio);
+  $('lector-modo').title = `${cambio} (${esMac ? '⌘' : 'Ctrl+'}E)`;
   for (const id of ['campo-titulo', 'nota-escritura']) $(id).hidden = !edicion;
   for (const id of ['lector-titulo', 'lector-texto']) $(id).hidden = !!edicion;
   repintar($('nota-propiedades'), ...camposPropiedades(nota));
