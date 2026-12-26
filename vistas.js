@@ -111,7 +111,7 @@ function controlValor(prop, valor, alCambiar, { clave, etiqueta = prop.nombre } 
   if (prop.tipo === 'url') i.inputMode = 'url';
   i.value = valor ?? '';
   i.onchange = () => { if (i.reportValidity()) alCambiar(i.value); };
-  return i;
+  return prop.tipo === 'fecha' ? vestirFecha(i) : i;
 }
 
 // Valor para leer. En las tarjetas no lleva enlaces (soloTexto).

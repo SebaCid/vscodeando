@@ -24,7 +24,7 @@
       <button class="principal abrir-nuevo" type="button" popovertarget="menu-nuevo" aria-haspopup="true" aria-label="Crear nuevo" title="Crear nuevo"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button>
       <p id="menu-error" class="error" role="alert" hidden></p>
       <ul id="arbol"></ul>
-      <button id="ir-ajustes" class="nodo" type="button">Ajustes</button>
+      <button id="ir-ajustes" class="nodo" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h9m5 0h2M4 17h2m5 0h9"/><circle cx="15.5" cy="7" r="2.5"/><circle cx="8.5" cy="17" r="2.5"/></svg>Ajustes</button>
     </nav>
     <div id="fondo-menu" hidden></div>
     <main>
@@ -120,6 +120,11 @@
       <div id="zona-ajustes" hidden>
         <h2>Ajustes</h2>
         <p id="ajustes-error" class="error" role="alert" hidden></p>
+        <section>
+          <h3>Formato de fecha</h3>
+          <label id="campo-formato-fecha">Mostrar las fechas como <select id="formato-fecha"></select></label>
+          <p class="suave">Se usa en toda la app. Al editar una nota, las fechas se siguen escribiendo como 📅 2026-12-31 para que Hoy, los calendarios y Obsidian las reconozcan.</p>
+        </section>
         <section>
           <h3>Copia de seguridad</h3>
           <p>Tus notas están solo en este dispositivo. La copia es un ZIP con un archivo .md por nota y todo lo necesario para restaurar la app aquí o en otro dispositivo. No va cifrada: quien la abra puede leer tus notas.</p>
@@ -270,6 +275,7 @@
 
   <script src="vendor/markdown-it.min.js"></script>
   <script src="markdown.js"></script>
+  <script src="fechas.js"></script>
   <script src="carpetas.js"></script>
   <script src="bases.js"></script>
   <script src="papelera.js"></script>

@@ -12,10 +12,13 @@ function enDias(n) {
   return aIso(f);
 }
 
+// «sáb, 26 dic» o «sáb, 26/12», según el formato elegido.
+const conDia = (f, largo, conAnio, formato = formatoFecha) =>
+  `${f.toLocaleDateString('es', { weekday: largo })}, ${Fechas.mostrar(f, formato, conAnio)}`;
+
 function fechaCercana(iso) {
   const cerca = { [enDias(-1)]: 'Ayer', [enDias(0)]: 'Hoy', [enDias(1)]: 'Mañana' };
-  return cerca[iso] ?? aFecha(iso).toLocaleDateString('es', { weekday: 'short', day: 'numeric', month: 'short',
-    ...(iso.slice(0, 4) !== hoyIso().slice(0, 4) && { year: 'numeric' }) });
+  return cerca[iso] ?? conDia(aFecha(iso), 'short', iso.slice(0, 4) !== hoyIso().slice(0, 4));
 }
 
 const pendientesDeHoy = () => {
@@ -54,7 +57,8 @@ function pintarTareas() {
   const enHoy = pantalla === 'hoy';
   const hoy = hoyIso();
   $('tareas-titulo').textContent = enHoy ? 'Hoy' : Carpetas.buscar(datos, carpetaActiva).nombre;
-  $('tareas-dia').textContent = enHoy ? new Date().toLocaleDateString('es', { weekday: 'long', day: 'numeric', month: 'long' }) : '';
+  $('tareas-dia').textContent = !enHoy ? ''
+    : formatoFecha === 'corto' || formatoFecha === 'largo' ? conDia(new Date(), 'long', false, 'largo') : conDia(new Date(), 'long', true);
 
   // La fecha propuesta cambia al ir a otro lugar o al empezar otro día.
   const lugar = `${enHoy ? 'hoy' : carpetaActiva}|${hoy}`;
@@ -63,6 +67,7 @@ function pintarTareas() {
     $('tarea-fecha').value = enHoy ? hoy : '';
     mostrarError('tareas-error', '');
   }
+  vestirFecha($('tarea-fecha'));
   $('campo-tarea-carpeta').hidden = !enHoy;
   if (enHoy) llenarCarpetas($('tarea-carpeta'), $('tarea-carpeta').value);
 
@@ -109,6 +114,7 @@ let tareaElegida = null;
 function abrirMenuFecha(b, t) {
   tareaElegida = t;
   $('otra-fecha').value = t.fecha;
+  vestirFecha($('otra-fecha'));
   $('quitar-fecha').hidden = !t.fecha;
   ubicarMenu($('menu-fecha'), b);
   $('menu-fecha').showPopover();

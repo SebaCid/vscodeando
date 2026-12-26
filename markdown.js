@@ -102,7 +102,7 @@
   // 📅 2026-12-31, el formato de fechas del complemento Tasks de Obsidian.
   const textoNormal = md.renderer.rules.text;
   md.renderer.rules.text = (...args) => textoNormal(...args)
-    .replace(/📅\uFE0F?\s*(\d{4}-\d{2}-\d{2})(?!\d)/gu, '<span class="fecha-tarea">📅 $1</span>');
+    .replace(/📅\uFE0F?\s*\d{4}-\d{2}-\d{2}(?!\d)/gu, (f) => `<span class="fecha-tarea">${args[3]?.verFecha?.(f) ?? f}</span>`);
 
   const abrirFuera = md.renderer.rules.link_open || ((t, i, o, _e, self) => self.renderToken(t, i, o));
   md.renderer.rules.link_open = (tokens, i, ...resto) => {
@@ -111,8 +111,9 @@
     return abrirFuera(tokens, i, ...resto);
   };
 
-  // existe(destino) indica si un enlace lleva a una nota ya creada.
-  const aHtml = (texto, existe) => md.render(texto, { existe });
+  // existe(destino) indica si un enlace lleva a una nota ya creada; verFecha
+  // cambia «📅 2026-12-31» al formato elegido.
+  const aHtml = (texto, existe, verFecha) => md.render(texto, { existe, verFecha });
 
   // Texto sin marcas y número de tareas, para las tarjetas de la lista.
   function resumir(texto) {

@@ -72,7 +72,33 @@ function tirar(idError, fn, mensaje) {
   return true;
 }
 
-const fecha = (ms) => new Date(ms).toLocaleDateString('es', { day: 'numeric', month: 'short', year: 'numeric' });
+// --- Formato de fecha, elegido en Ajustes ---
+
+const CLAVE_FECHA = 'segundo-cerebro-fecha';
+let formatoFecha = 'corto';
+try {
+  const elegido = localStorage.getItem(CLAVE_FECHA);
+  if (elegido in Fechas.FORMATOS) formatoFecha = elegido;
+} catch { /* se usa el de siempre */ }
+
+const fecha = (ms) => Fechas.mostrar(new Date(ms), formatoFecha);
+const verFechas = (texto) => Fechas.enTexto(texto, formatoFecha);
+
+// Un campo de fecha del navegador muestra el orden del dispositivo: encima se
+// pone el elegido. Devuelve el campo con su envoltorio.
+function vestirFecha(campo) {
+  let marco = campo.parentElement;
+  if (!marco?.classList.contains('campo-fecha')) {
+    marco = crear('span', { className: 'campo-fecha' });
+    campo.replaceWith(marco);
+    marco.append(campo);
+    campo.addEventListener('input', () => vestirFecha(campo));
+  }
+  if (campo.value) marco.dataset.fecha = Fechas.mostrar(aFecha(campo.value), formatoFecha === 'largo' ? 'corto' : formatoFecha); // el largo no cabe
+  else delete marco.dataset.fecha;
+  return marco;
+}
+
 const plural = (n) => (n === 1 ? '1 nota' : `${n} notas`);
 
 function pintar() {
@@ -163,7 +189,7 @@ function pintarNotas() {
     const { titulo, texto, tareas } = resumen(n);
     const b = crear('button', { type: 'button', className: 'nota' },
       crear('span', { className: 'nota-titulo', textContent: (n.fijada ? '★ ' : '') + titulo }),
-      crear('span', { className: 'nota-texto', textContent: texto }),
+      crear('span', { className: 'nota-texto', textContent: verFechas(texto) }),
       crear('span', { className: 'nota-pie' },
         crear('span', { className: 'etiqueta', textContent: Carpetas.nombreRuta(datos, n.carpetaId) }),
         ...(tareas.total ? [crear('span', { textContent: `${tareas.hechas}/${tareas.total} tareas` })] : []),
@@ -222,14 +248,14 @@ function pintarLector() {
     $('lector-texto').replaceChildren(crear('p', { className: 'sin-notas', textContent: 'Esta nota está vacía.' }),
       boton('Escribir', alternarModo));
   // Markdown.aHtml escapa el HTML que venga dentro de la nota.
-  } else $('lector-texto').innerHTML = Markdown.aHtml(nota.texto, (d) => !!Notas.resolverEnlace(datos, d, nota.id).nota);
+  } else $('lector-texto').innerHTML = Markdown.aHtml(nota.texto, (d) => !!Notas.resolverEnlace(datos, d, nota.id).nota, verFechas);
 
   const vuelta = Notas.enlacesDeVuelta(datos, nota.id);
   $('vuelta').hidden = !vuelta.length;
   $('lista-vuelta').replaceChildren(...vuelta.map(({ nota: otra, linea }) => {
     const b = crear('button', { type: 'button' },
       crear('span', { className: 'nota-titulo', textContent: resumen(otra).titulo }),
-      crear('span', { className: 'nota-texto', textContent: Markdown.resumir(linea).texto }));
+      crear('span', { className: 'nota-texto', textContent: verFechas(Markdown.resumir(linea).texto) }));
     b.onclick = () => abrirNota(otra.id);
     return crear('li', {}, b);
   }));

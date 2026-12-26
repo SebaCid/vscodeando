@@ -1,6 +1,6 @@
 'use strict';
 
-// Pantalla Ajustes: copia de seguridad, papelera, áreas archivadas e instalación.
+// Pantalla Ajustes: formato de fecha, copia de seguridad, papelera, áreas archivadas e instalación.
 
 const CLAVE_COPIA = 'segundo-cerebro-copia';
 const DIAS_AVISO = 7;
@@ -76,6 +76,16 @@ function pintarAvisoCopia() {
     ? `Tu última copia de seguridad es del ${fecha(copia.ultima)}.` : 'Aún no tienes una copia de seguridad de tus notas.';
 }
 
+// --- Formato de fecha ---
+
+$('formato-fecha').onchange = () => {
+  formatoFecha = $('formato-fecha').value;
+  try {
+    localStorage.setItem(CLAVE_FECHA, formatoFecha);
+  } catch { /* sin espacio: vale hasta cerrar la app */ }
+  pintar();
+};
+
 // --- Pantalla ---
 
 const TIPOS_LOTE = { nota: 'Nota', base: 'Base de datos', carpeta: 'Carpeta' };
@@ -88,6 +98,11 @@ function recuperarLote(id) {
 }
 
 function pintarAjustes() {
+  const hoy = new Date();
+  $('formato-fecha').replaceChildren(...Object.entries(Fechas.FORMATOS).map(([v, orden]) =>
+    crear('option', { value: v, textContent: `${Fechas.mostrar(hoy, v)} (${orden})` })));
+  $('formato-fecha').value = formatoFecha;
+
   $('copia-ultima').textContent = copia.ultima ? `Última copia: ${fecha(copia.ultima)}.` : 'Aún no has hecho una copia.';
 
   const lotes = [...datos.papelera].reverse();
