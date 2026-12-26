@@ -16,7 +16,8 @@ function abrirOpciones(el, x, y) {
   $('opciones-nombre').textContent = opcion.nombre;
   $('opcion-nota-texto').textContent = tipo === 'base' ? 'Crear nueva entrada' : 'Crear nueva nota';
   $('opcion-mover').disabled = !!deBase;
-  $('opcion-mover-texto').textContent = deBase ? 'Se mueve con su base' : 'Mover a…';
+  $('opcion-mover-texto').textContent = deBase ? 'Se mueve con su base' : '';
+  $('opcion-mover').ariaLabel = $('opcion-mover').title = deBase ? 'Se mueve con su base' : 'Mover a…';
   el.classList.add('elegido');
   const m = $('menu-opciones');
   m.showModal();

@@ -52,7 +52,7 @@ const OPCIONES = {
   ],
   'Esta nota': [
     ['Pasar a lectura', '👁', '', 'leer ver', pulsar('lector-modo')],
-    ['Mover a una carpeta', '→', '', 'cambiar', moverActual],
+    ['Mover a una carpeta', '📂', '', 'cambiar', moverActual],
     ['Fijar o soltar', '☆', '', 'favorita estrella', pulsar('lector-fijar')],
     ['Eliminar nota', '🗑', '', 'borrar papelera', pulsar('borrar')],
   ],

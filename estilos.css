@@ -96,6 +96,7 @@ body:not(.sin-menu) #nuevo-barra { display: none; } /* basta con el del menú */
 #menu-opciones::backdrop { background: rgb(8 20 26 / .2); }
 #opciones-nombre:focus { outline: none; }
 #menu-opciones .signo { width: 14px; text-align: center; }
+#menu-opciones .mover-a { flex: none; font-size: 1.25rem; line-height: 1; }
 #opciones-nombre { margin: 0 0 4px; padding: 6px 12px 8px; border-bottom: 1px solid var(--linea); color: var(--suave); font-size: .875rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .elegido { outline: 2px solid var(--marca); outline-offset: -2px; }
 #dialogo-calendario { width: min(376px, calc(100vw - 24px)); padding: 16px; }
