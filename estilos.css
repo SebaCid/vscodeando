@@ -105,7 +105,8 @@ body:not(.sin-menu) #nuevo-barra { display: none; } /* basta con el del menú */
 .icono-carpeta { width: 14px; height: 12px; border-radius: 2px; background: var(--suave); }
 #form-fecha { display: flex; gap: 4px; padding: 4px 6px; }
 #form-fecha button { width: auto; }
-#ajustes-volver { max-width: 100%; margin-bottom: 16px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#ajustes-volver { flex: none; width: 44px; padding: 0; font-size: 1.25rem; }
+.con-volver { display: flex; align-items: center; gap: 12px; }
 #campo-formato-fecha { max-width: 440px; margin-bottom: 8px; }
 .campo-fecha { position: relative; display: grid; min-width: 0; }
 .campo-fecha[data-fecha] input { color: transparent; }
@@ -173,7 +174,7 @@ body:not(.sin-menu) #nuevo-barra { display: none; } /* basta con el del menú */
 
 /* Tareas */
 #zona-tareas, #zona-ajustes { max-width: 820px; margin-bottom: 32px; }
-#zona-tareas > h2, #zona-ajustes > h2 { font-size: 1.6rem; line-height: 1.25; overflow-wrap: anywhere; }
+#zona-tareas > h2, .con-volver h2 { font-size: 1.6rem; line-height: 1.25; overflow-wrap: anywhere; }
 #tareas-dia::first-letter { text-transform: uppercase; }
 #form-tarea { display: grid; grid-template-columns: minmax(0, 1fr) 160px 170px auto; gap: 8px; margin: 16px 0 8px; }
 #form-tarea:has(#campo-tarea-carpeta[hidden]) { grid-template-columns: minmax(0, 1fr) 160px auto; }

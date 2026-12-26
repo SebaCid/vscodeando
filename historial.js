@@ -95,7 +95,8 @@ for (const p of document.querySelectorAll('[popover]')) p.addEventListener('togg
 function pintarVolver() {
   const id = ultimaNota && JSON.parse(ultimaNota).camino.at(-1);
   const nota = id && notaPorId(id);
-  $('ajustes-volver').textContent = `← Volver a ${nota ? `«${resumen(nota).titulo}»` : 'Hoy'}`;
+  $('ajustes-volver').title = `Volver a ${nota ? `«${resumen(nota).titulo}»` : 'Hoy'}`;
+  $('ajustes-volver').setAttribute('aria-label', $('ajustes-volver').title);
   $('ajustes-volver').onclick = () => {
     if (!nota) return irA({ pantalla: 'hoy' });
     mostrarVista(ultimaNota);
