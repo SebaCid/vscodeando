@@ -105,6 +105,7 @@ body:not(.sin-menu) #nuevo-barra { display: none; } /* basta con el del menú */
 .icono-carpeta { width: 14px; height: 12px; border-radius: 2px; background: var(--suave); }
 #form-fecha { display: flex; gap: 4px; padding: 4px 6px; }
 #form-fecha button { width: auto; }
+#ajustes-volver { max-width: 100%; margin-bottom: 16px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 #campo-formato-fecha { max-width: 440px; margin-bottom: 8px; }
 .campo-fecha { position: relative; display: grid; min-width: 0; }
 .campo-fecha[data-fecha] input { color: transparent; }

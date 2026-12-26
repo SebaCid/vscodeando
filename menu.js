@@ -192,6 +192,7 @@ function aplicarMenu() {
   $('alternar-menu').setAttribute('aria-expanded', visible);
   document.querySelector('main').inert = enTelefono.matches && visible;
   $('fondo-menu').hidden = !(enTelefono.matches && visible);
+  if (datos.carpetas.length) registrar(); // al cargar todavía no hay nada que registrar
 }
 
 function cerrarMenu() {

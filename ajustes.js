@@ -98,6 +98,7 @@ function recuperarLote(id) {
 }
 
 function pintarAjustes() {
+  pintarVolver();
   const hoy = new Date();
   $('formato-fecha').replaceChildren(...Object.entries(Fechas.FORMATOS).map(([v, orden]) =>
     crear('option', { value: v, textContent: `${Fechas.mostrar(hoy, v)} (${orden})` })));

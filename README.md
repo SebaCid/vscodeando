@@ -95,6 +95,7 @@ HTML, CSS y JavaScript, sin compilación. Para una app de este tamaño basta con
 | `hoy.js` | Hoy y tareas de cada carpeta |
 | `calendario.js` | Elegir una fecha al escribir |
 | `ajustes.js` | Copia, papelera, áreas archivadas e instalación |
+| `historial.js` | Botón «atrás» del teléfono o del navegador |
 | `vistas.js` | Pantallas de las bases y sus vistas |
 | `sw.js`, `manifest.webmanifest` | Uso sin conexión e instalación. Un archivo nuevo se agrega a la lista de `sw.js` |
 | `img/` | Logo e iconos |

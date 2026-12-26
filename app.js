@@ -117,6 +117,7 @@ function pintar() {
   $('titulos').replaceChildren(...datos.notas.filter((n) => n.titulo).map((n) => crear('option', { value: n.titulo })));
   pintarMenu();
   pintarContenido();
+  registrar();
 }
 
 // Un campo se guarda al salir de él, y a veces se sale pulsando otro control.
