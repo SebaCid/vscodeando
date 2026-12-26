@@ -8,7 +8,7 @@ const ESPERA = 3000;
 const ARCHIVOS = [
   './', 'index.html', 'estilos.css', 'manifest.webmanifest', 'vendor/markdown-it.min.js',
   'markdown.js', 'carpetas.js', 'bases.js', 'papelera.js', 'notas.js', 'tareas.js', 'copia.js',
-  'app.js', 'vistas.js', 'menu.js', 'hoy.js', 'ajustes.js',
+  'app.js', 'vistas.js', 'menu.js', 'arrastrar.js', 'hoy.js', 'ajustes.js',
   'img/favicon.svg', 'img/favicon-32.png', 'img/apple-touch-icon.png',
   'img/icono-192.png', 'img/icono-512.png', 'img/icono-maskable-512.png',
 ];

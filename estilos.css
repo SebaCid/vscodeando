@@ -102,6 +102,8 @@ body:not(.sin-menu) #nuevo-barra { display: none; } /* basta con el del menú */
 .icono-base { flex: none; width: 13px; height: 12px; border: 2px solid var(--area, var(--suave)); border-top-width: 5px; border-radius: 2px; }
 .vacia { padding: 6px 0 6px 30px; color: var(--suave); font-size: .875rem; }
 .soltar { outline: 2px solid var(--marca); outline-offset: -2px; }
+.fantasma { position: fixed; top: 0; left: 0; z-index: 6; max-width: min(260px, 70vw); padding: 10px 14px; border: 1px solid var(--marca); border-radius: 8px; background: var(--papel); font-weight: 600; box-shadow: 0 8px 28px rgb(8 20 26 / .35); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; pointer-events: none; }
+[data-mover] { -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; }
 #menu :focus-visible { outline-offset: -3px; }
 @media (hover: hover) {
   .mas { opacity: 0; }

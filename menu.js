@@ -56,6 +56,16 @@ function llenarCarpetas(select, valor) {
 
 // --- Árbol ---
 
+// Se puede llevar a una carpeta: con el mouse, o con el dedo (arrastrar.js).
+function hacerMovible(el, tipo, id, nombre) {
+  Object.assign(el.dataset, { mover: `${tipo}:${id}`, nombre });
+  el.draggable = true;
+  el.ondragstart = (e) => {
+    e.dataTransfer.setData('text/x-menu', `${tipo}:${id}`);
+    e.dataTransfer.effectAllowed = 'move';
+  };
+}
+
 function filaMenu(tipo, id, nombre, alPulsar, { actual, icono, extra = [] }) {
   const b = crear('button', { type: 'button', className: 'nodo', title: nombre, onclick: alPulsar },
     ...(icono ? [icono] : []), crear('span', { className: 'nombre', textContent: nombre }));
@@ -63,11 +73,7 @@ function filaMenu(tipo, id, nombre, alPulsar, { actual, icono, extra = [] }) {
   if (actual) b.setAttribute('aria-current', 'true');
   const fila = crear('div', { className: 'rama' }, b, ...extra);
   if (id !== null) {
-    fila.draggable = true;
-    fila.ondragstart = (e) => {
-      e.dataTransfer.setData('text/x-menu', `${tipo}:${id}`);
-      e.dataTransfer.effectAllowed = 'move';
-    };
+    hacerMovible(fila, tipo, id, nombre);
   }
   return fila;
 }
@@ -117,6 +123,7 @@ function ramaCarpeta(c) {
     const dentro = contenidoCarpeta(c.id);
     li.append(dentro.length ? crear('ul', {}, ...dentro) : crear('p', { className: 'vacia', textContent: 'Vacía' }));
   }
+  li.dataset.carpeta = c.id;
   recibir(li, c.id, fila);
   return li;
 }
@@ -143,13 +150,24 @@ function recibir(el, carpetaId, marca) {
 document.addEventListener('dragend', () => document.querySelector('.soltar')?.classList.remove('soltar'));
 
 function mover(tipo, id, carpetaId) {
-  const cambio = {
-    nota: (d) => Carpetas.moverNota(d, id, carpetaId),
-    base: (d) => Carpetas.moverBase(d, id, carpetaId),
-    carpeta: (d) => Carpetas.editar(d, id, { nombre: Carpetas.buscar(d, id)?.nombre, padreId: carpetaId }),
-  }[tipo];
-  if (intentar('menu-error', () => almacen.cambiar(cambio)) && carpetaId) mostrarEnMenu(carpetaId);
+  const [lista, campo] = { nota: ['notas', 'carpetaId'], base: ['bases', 'carpetaId'], carpeta: ['carpetas', 'padreId'] }[tipo];
+  const anterior = datos[lista].find((x) => x.id === id)?.[campo];
+  if (anterior === carpetaId || (tipo === 'carpeta' && id === carpetaId)) return true; // se soltó donde estaba
+  const llevarA = (destino) => almacen.cambiar({
+    nota: (d) => Carpetas.moverNota(d, id, destino),
+    base: (d) => Carpetas.moverBase(d, id, destino),
+    carpeta: (d) => Carpetas.editar(d, id, { nombre: Carpetas.buscar(d, id)?.nombre, padreId: destino }),
+  }[tipo]);
+  const bien = intentar('menu-error', () => llevarA(carpetaId));
+  if (bien) {
+    if (carpetaId) mostrarEnMenu(carpetaId);
+    avisar(carpetaId ? `Movida a «${Carpetas.buscar(datos, carpetaId).nombre}».` : 'Movida fuera de las carpetas.', 'Deshacer', () => {
+      intentar('error', () => llevarA(anterior));
+      pintar();
+    });
+  }
   pintar();
+  return bien;
 }
 
 function pintarMenu() {

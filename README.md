@@ -2,7 +2,7 @@
 
 App web para tomar notas, enlazarlas, organizar tareas y llevar bases de datos. Funciona en teléfono y computador, también sin conexión.
 
-- **Menú lateral:** carpetas dentro de carpetas, bases y notas sueltas. Las carpetas del primer nivel son las áreas de tu vida; se ordenan y se archivan. En el computador se arrastra para mover y en el teléfono se elige la carpeta en la nota.
+- **Menú lateral:** carpetas dentro de carpetas, bases y notas sueltas. Las carpetas del primer nivel son las áreas de tu vida; se ordenan y se archivan. Para mover una nota se arrastra a una carpeta; en el teléfono, manteniéndola presionada. También se elige la carpeta dentro de la nota.
 - **+ Nuevo:** crea una nota, una carpeta o una base de datos en el lugar que estás viendo.
 - **Leer y editar:** un botón alterna entre ambas vistas (Ctrl+E o ⌘E). Los cambios se guardan solos.
 - **Hoy:** tareas atrasadas y de hoy, con tarea rápida y cambio de fecha. Cada carpeta muestra además sus tareas pendientes.
@@ -84,6 +84,7 @@ HTML, CSS y JavaScript, sin compilación. Para una app de este tamaño basta con
 | `markdown.js` | Conversión de Markdown y sintaxis de Obsidian |
 | `app.js` | Lista de notas, lectura y edición |
 | `menu.js` | Menú lateral, carpetas y «+ Nuevo» |
+| `arrastrar.js` | Mover con el dedo |
 | `hoy.js` | Hoy y tareas de cada carpeta |
 | `ajustes.js` | Copia, papelera, áreas archivadas e instalación |
 | `vistas.js` | Pantallas de las bases y sus vistas |

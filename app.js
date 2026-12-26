@@ -168,6 +168,8 @@ function pintarNotas() {
         ...(tareas.total ? [crear('span', { textContent: `${tareas.hechas}/${tareas.total} tareas` })] : []),
         crear('span', { textContent: fecha(n.editada) })));
     colorear(b, n.carpetaId);
+    if (n.baseId) b.dataset.mover = `nota:${n.id}`; // va con su base: al intentarlo se explica
+    else hacerMovible(b, 'nota', n.id, titulo);
     b.onclick = () => abrirNota(n.id);
     return crear('li', {}, b);
   }));
