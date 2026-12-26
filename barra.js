@@ -10,12 +10,6 @@ let descartada = -1; // posición de la «/» que se cerró con Escape
 const pulsar = (id) => () => $(id).click();
 const nivel = (n) => [`Título ${n}`, `H${n}`, `${'#'.repeat(n)} `, `h${n} encabezado`, () => marcarLineas(`${'#'.repeat(n)} `, false)];
 
-function moverActual() {
-  const { id, titulo, baseId } = notaPorId(edicion.id);
-  if (baseId) avisar('Esta nota se mueve con su base de datos.');
-  else elegirDestino({ tipo: 'nota', id, nombre: titulo });
-}
-
 // [nombre, ícono, cómo se escribe, otras palabras para encontrarla, acción]
 const OPCIONES = {
   Párrafos: [
@@ -52,7 +46,7 @@ const OPCIONES = {
   ],
   'Esta nota': [
     ['Pasar a lectura', '👁', '', 'leer ver', pulsar('lector-modo')],
-    ['Mover a una carpeta', '📂', '', 'cambiar', moverActual],
+    ['Mover a una carpeta', '📂', '', 'cambiar', () => moverNotaAbierta()],
     ['Fijar o soltar', '☆', '', 'favorita estrella', pulsar('lector-fijar')],
     ['Eliminar nota', '🗑', '', 'borrar papelera', pulsar('borrar')],
   ],

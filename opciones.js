@@ -93,6 +93,12 @@ function elegirDestino({ tipo, id, nombre }) {
   $('dialogo-mover').showModal();
 }
 $('opcion-mover').onclick = alOpcion(elegirDestino);
+
+function moverNotaAbierta() {
+  const { id, titulo, baseId } = notaPorId(camino.at(-1));
+  if (baseId) avisar('Esta nota se mueve con su base de datos.');
+  else elegirDestino({ tipo: 'nota', id, nombre: titulo || 'Sin título' });
+}
 $('mover-cancelar').onclick = () => $('dialogo-mover').close();
 
 $('opcion-eliminar').onclick = alOpcion(({ tipo, id, nombre, error }) => {

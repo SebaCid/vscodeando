@@ -235,8 +235,9 @@ function abrirNota(id, seccion = '') {
 function pintarLector() {
   const nota = datos.notas.find((n) => n.id === camino.at(-1));
   $('lector-volver').hidden = camino.length < 2;
-  llenarCarpetas($('lector-carpeta'), nota.carpetaId);
+  const lugar = nota.carpetaId ? `en ${Carpetas.nombreRuta(datos, nota.carpetaId)}` : 'sin carpeta';
   $('lector-carpeta').disabled = !!nota.baseId; // va con su base
+  $('lector-carpeta').ariaLabel = $('lector-carpeta').title = nota.baseId ? 'Se mueve con su base' : `Mover a otra carpeta. Está ${lugar}`;
   $('lector-titulo').textContent = nota.titulo || 'Sin título';
   $('lector-fijar').textContent = nota.fijada ? '★' : '☆';
   $('lector-fijar').setAttribute('aria-pressed', !!nota.fijada);
@@ -305,9 +306,7 @@ $('lector-fijar').onclick = () => {
   pintar();
 };
 $('lector-cerrar').onclick = cerrarLector;
-$('lector-carpeta').onchange = () => {
-  mover('nota', camino.at(-1), $('lector-carpeta').value || null);
-};
+$('lector-carpeta').onclick = () => moverNotaAbierta();
 
 // --- Edición: se escribe en la misma nota y los cambios se guardan solos ---
 

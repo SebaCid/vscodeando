@@ -428,9 +428,8 @@ body:not(.editando) .lapiz, .editando .ojo { display: none; }
 #lector > header {
   display: flex; align-items: center; gap: 8px; margin-bottom: 20px; padding: 14px 0 12px; border-bottom: 1px solid var(--linea);
 }
-#lector > header label { display: flex; flex: 1; align-items: center; gap: 8px; min-width: 0; font-weight: 400; color: var(--suave); }
-#lector > header select { width: auto; min-width: 0; max-width: 100%; border-color: var(--linea); color: var(--tinta); }
 #lector > header button { flex: none; }
+#lector-carpeta { margin-right: auto; font-size: 1.25rem; line-height: 1; white-space: nowrap; }
 #lector-titulo { margin-bottom: 12px; font-size: 1.6rem; line-height: 1.25; overflow-wrap: anywhere; outline: none; }
 #vuelta { margin-top: 32px; padding-top: 16px; border-top: 1px solid var(--linea); }
 #vuelta h3 { margin: 0 0 8px; font-size: 1rem; }
@@ -531,8 +530,6 @@ body:not(.editando) .lapiz, .editando .ojo { display: none; }
   .editando #nuevo-barra { display: none; }
   #lector { margin: -12px -16px 0; padding: 0 16px 24px; border-width: 0 0 1px; border-radius: 0; }
   #lector > header { gap: 6px; }
-  #lector > header label { font-size: 0; gap: 0; }
-  #lector > header select { font-size: 1rem; }
   #lector > header button { padding: 0 12px; }
 }
 
