@@ -36,7 +36,7 @@ function levantar() {
     avisar(`Esta nota va en la carpeta de su base «${base.nombre}».`);
     return;
   }
-  Object.assign(arrastre, { activo: true, tipo, id });
+  Object.assign(arrastre, { activo: true, desde: Date.now(), tipo, id });
   arrastre.fantasma = crear('div', { className: 'fantasma', textContent: arrastre.el.dataset.nombre });
   document.body.append(arrastre.fantasma);
   if (enTelefono.matches && !document.body.classList.contains('menu-abierto')) {
@@ -55,7 +55,8 @@ function seguirDedo(e) {
     return;
   }
   e.preventDefault();
-  if (!arrastre.activo && !arrastre.fijo && Math.hypot(x - arrastre.x0, y - arrastre.y0) > TEMBLOR) levantar();
+  const distancia = Math.hypot(x - arrastre.x0, y - arrastre.y0);
+  if (!arrastre.activo && !arrastre.fijo && distancia > TEMBLOR) levantar();
   if (!arrastre.activo) return;
   Object.assign(arrastre, { x, y });
   apuntar();
@@ -102,7 +103,7 @@ function soltarDedo(e) {
 function cancelarDedo() { terminarArrastre(false); }
 
 function terminarArrastre(mueve) {
-  const { el, x, y, x0, y0, objetivo, activo, tipo, id, destino, fantasma, abrioMenu, espera, abrir, cuadro } = arrastre;
+  const { el, x, y, x0, y0, desde, objetivo, activo, tipo, id, destino, fantasma, abrioMenu, espera, abrir, cuadro } = arrastre;
   arrastre = null;
   clearTimeout(espera);
   clearTimeout(abrir);
@@ -113,7 +114,9 @@ function terminarArrastre(mueve) {
   if (!activo) return;
   fantasma.remove();
   document.querySelector('.soltar')?.classList.remove('soltar');
-  if (Math.hypot(x - x0, y - y0) <= TEMBLOR) { // volvió a donde empezó: no quería arrastrar
+  // Un arrastre brevísimo que termina donde empezó fue un temblor. Si duró más, puede
+  // haber ahí una carpeta del menú, que se abrió encima de la nota.
+  if (Date.now() - desde < 500 && Math.hypot(x - x0, y - y0) <= TEMBLOR) {
     if (abrioMenu) cerrarMenu();
     abrirOpciones(el, x0, y0);
     return;
