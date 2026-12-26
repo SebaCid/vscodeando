@@ -223,7 +223,7 @@ document.addEventListener('keydown', (e) => {
 });
 aplicarMenu();
 
-// --- Botón «+ Nuevo»: nota, carpeta o base de datos ---
+// --- Botón «+»: nota, carpeta o base de datos ---
 
 // Pone un menú flotante junto a su botón, sin salirse de la pantalla.
 function ubicarMenu(m, b) {
