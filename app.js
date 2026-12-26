@@ -327,6 +327,7 @@ function guardarEdicion(conTitulo) {
   clearTimeout(guardadoPendiente);
   const nota = edicion && datos.notas.find((n) => n.id === edicion.id);
   if (!nota) return true;
+  if (conTitulo) $('nota-texto').ordenar();
   let { titulo } = nota;
   if (conTitulo) {
     titulo = $('nota-titulo').value.trim() || nota.titulo;
@@ -371,7 +372,6 @@ function editar(nota, nueva = null) {
   llenarEdicion(nota);
   cerrarSugerencias();
   pintar();
-  ajustarAlto();
 }
 
 function alternarModo() {
@@ -410,16 +410,7 @@ function nuevaNota({ titulo, baseId = '', valores = {}, carpetaId = carpetaAbier
   $('nota-titulo').select();
 }
 
-function ajustarAlto() {
-  if (CSS.supports('field-sizing', 'content')) return; // lo hace el navegador
-  const { scrollX: x, scrollY: y } = window;
-  $('nota-texto').style.height = 'auto';
-  $('nota-texto').style.height = `${$('nota-texto').scrollHeight + 2}px`;
-  scrollTo(x, y);
-}
-
 $('nota-texto').addEventListener('input', () => {
-  ajustarAlto();
   clearTimeout(guardadoPendiente);
   guardadoPendiente = setTimeout(guardarEdicion, 500);
 });
@@ -453,29 +444,24 @@ $('borrar').onclick = $('lector-eliminar').onclick = () => {
 const campo = $('nota-texto');
 let elegida = 0; // sugerencia marcada
 
-// Reemplaza un tramo del texto. execCommand conserva la opción de deshacer.
+// Reemplaza un tramo del texto y deja el cursor al final. Se puede deshacer.
 function escribir(desde, hasta, texto) {
   campo.focus();
-  if (desde === hasta && !texto) return; // «delete» borraría la letra anterior
-  campo.setSelectionRange(desde, hasta);
-  if (!document.execCommand(texto ? 'insertText' : 'delete', false, texto)) {
-    campo.setRangeText(texto, desde, hasta, 'end');
-    campo.dispatchEvent(new Event('input'));
-  }
+  campo.reemplazar(desde, hasta, texto);
 }
 
 const enlaceEnCurso = () => /\[\[([^\[\]\n|#]*)$/.exec(campo.value.slice(0, campo.selectionStart));
 
 function cerrarSugerencias() {
   cerrarAlEscribir($('sugerencias'));
-  campo.removeAttribute('aria-activedescendant');
+  campo.contenido.removeAttribute('aria-activedescendant');
 }
 
 function marcarSugerencia(i) {
   const opciones = [...$('sugerencias').children];
   elegida = (i + opciones.length) % opciones.length;
   opciones.forEach((o, n) => o.setAttribute('aria-selected', n === elegida));
-  campo.setAttribute('aria-activedescendant', opciones[elegida].id);
+  campo.contenido.setAttribute('aria-activedescendant', opciones[elegida].id);
 }
 
 function sugerir() {
@@ -524,26 +510,14 @@ campo.addEventListener('keydown', (e) => {
   e.preventDefault();
   e.stopPropagation(); // que Escape no cierre también el editor
   accion();
-});
+}, true); // antes de que la tecla llegue al texto
 
-// Enter dentro de una lista agrega otro punto; en un punto vacío, la termina.
 campo.addEventListener('keydown', (e) => {
   const nombre = { b: 'negrita', i: 'cursiva', u: 'subrayado' }[e.key.toLowerCase()];
   if (!nombre || !(esMac ? e.metaKey : e.ctrlKey) || e.shiftKey || e.altKey) return;
   e.preventDefault();
   darFormato(nombre);
 });
-campo.addEventListener('beforeinput', (e) => {
-  if (e.inputType !== 'insertLineBreak' || campo.selectionStart !== campo.selectionEnd) return;
-  const cursor = campo.selectionStart;
-  const inicio = campo.value.lastIndexOf('\n', cursor - 1) + 1;
-  const m = /^(\s*)([-*+]|(\d+)([.)]))( +)(\[[ xX]\] +)?(.*)$/.exec(campo.value.slice(inicio, cursor));
-  if (!m) return;
-  e.preventDefault();
-  if (!m[7].trim()) return escribir(inicio, cursor, '');
-  escribir(cursor, cursor, `\n${m[1]}${m[3] ? Number(m[3]) + 1 + m[4] : m[2]}${m[5]}${m[6] ? '[ ] ' : ''}`);
-});
-
 // Pone una marca al comienzo de cada línea seleccionada. Si ya está, la quita,
 // salvo que se pida dejarla puesta.
 function marcarLineas(marca, alternar = true) {
@@ -564,8 +538,20 @@ function envolver(antes, despues) {
   if (!texto) campo.setSelectionRange(a + antes.length, a + antes.length);
 }
 
+const CLASES_FORMATO = {
+  negrita: 'v-negrita', cursiva: 'v-cursiva', subrayado: 'v-subrayado', tachado: 'v-tachado', subindice: 'v-sub', superindice: 'v-sup',
+};
+// Los botones quedan marcados mientras se escribe con ese formato.
+campo.addEventListener('select', () => {
+  const activos = campo.formatos().map((x) => x.clase);
+  for (const [nombre, clase] of Object.entries(CLASES_FORMATO)) {
+    $('formato').querySelector(`[data-formato="${nombre}"]`).setAttribute('aria-pressed', activos.includes(clase));
+  }
+});
+
 // Pone o quita un formato, cambiando solo el tramo necesario para poder deshacer.
 function darFormato(nombre) {
+  if (campo.entrarOSalir(CLASES_FORMATO[nombre])) return;
   const antes = campo.value;
   const { texto, ini, fin } = Formato.alternar(antes, campo.selectionStart, campo.selectionEnd, nombre);
   if (texto === antes) return campo.focus();

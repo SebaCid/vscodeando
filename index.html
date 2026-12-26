@@ -73,8 +73,7 @@
             </div>
             <ul id="sugerencias" class="menu-flotante" popover="manual" role="listbox" aria-label="Notas para enlazar"></ul>
           </div>
-          <textarea id="nota-texto" aria-label="Texto de la nota" placeholder="Escribe / para ver todas las opciones, @ para una fecha o [[ para enlazar otra nota."
-            aria-controls="sugerencias opciones-barra" aria-autocomplete="list"></textarea>
+          <div id="nota-texto" data-nombre="Texto de la nota" data-ayuda="Escribe / para ver todas las opciones, @ para una fecha o [[ para enlazar otra nota."></div>
           <ul id="opciones-barra" class="menu-flotante" popover="manual" role="listbox" aria-label="Opciones para insertar"></ul>
           <div class="acciones">
             <button id="borrar" class="peligro" type="button">Borrar nota</button>
@@ -323,6 +322,9 @@
   <script src="tareas.js"></script>
   <script src="copia.js"></script>
   <script src="formato.js"></script>
+  <script src="vendor/codemirror.min.js"></script>
+  <script src="vivo.js"></script>
+  <script src="editor.js"></script>
   <script src="app.js"></script>
   <script src="ubicar.js"></script>
   <script src="vistas.js"></script>

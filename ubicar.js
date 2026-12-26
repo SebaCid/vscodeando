@@ -73,24 +73,14 @@ function juntoAlPunto(el, x, y) {
   return () => new DOMRect(lugar().left + dx, lugar().top + dy, 0, 0);
 }
 
-// Junto al cursor del texto: se mide una vez en una copia con el mismo aspecto.
+// Junto al cursor del texto. Si al recorrer la nota sale de la pantalla, se sigue por
+// la distancia que tenía hasta el comienzo del editor.
 function juntoAlCursor() {
-  const estilo = getComputedStyle(campo);
-  const copia = crear('div', { ariaHidden: 'true' });
-  for (const p of ['font', 'letterSpacing', 'lineHeight', 'padding', 'border', 'boxSizing', 'tabSize']) copia.style[p] = estilo[p];
-  Object.assign(copia.style, {
-    position: 'absolute', visibility: 'hidden', whiteSpace: 'pre-wrap', overflowWrap: 'break-word',
-    left: `${campo.offsetLeft}px`, top: `${campo.offsetTop}px`, width: `${campo.offsetWidth}px`,
-  });
-  const marca = crear('span', { textContent: '\u200b' });
-  copia.append(campo.value.slice(0, campo.selectionStart), marca);
-  campo.after(copia);
-  const r = marca.getBoundingClientRect();
-  copia.remove();
   const inicio = campo.getBoundingClientRect();
+  const r = campo.lugarDelCursor() ?? inicio;
   return () => {
     const ahora = campo.getBoundingClientRect();
-    return new DOMRect(r.left + ahora.left - inicio.left, r.top + ahora.top - inicio.top, 0, r.height);
+    return new DOMRect(r.left + ahora.left - inicio.left, r.top + ahora.top - inicio.top, 0, r.bottom - r.top);
   };
 }
 

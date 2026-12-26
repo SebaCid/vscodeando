@@ -118,7 +118,7 @@ function barraEnCurso() {
 function cerrarBarra() {
   if (!estaAbierto(menuBarra)) return;
   menuBarra.hidePopover();
-  campo.removeAttribute('aria-activedescendant');
+  campo.contenido.removeAttribute('aria-activedescendant');
 }
 
 const opcionesBarra = () => [...menuBarra.querySelectorAll('[role="option"]')];
@@ -128,7 +128,7 @@ function marcarOpcion(i) {
   marcada = (i + opciones.length) % opciones.length;
   opciones.forEach((o, n) => o.setAttribute('aria-selected', n === marcada));
   const o = opciones[marcada];
-  campo.setAttribute('aria-activedescendant', o.id);
+  campo.contenido.setAttribute('aria-activedescendant', o.id);
   // Solo se mueve la lista, no la página. En la primera se ve también el nombre del grupo.
   if (marcada === 0) menuBarra.scrollTop = 0;
   else if (o.offsetTop < menuBarra.scrollTop) menuBarra.scrollTop = o.offsetTop;
@@ -197,10 +197,10 @@ campo.addEventListener('keydown', (e) => {
   e.preventDefault();
   e.stopPropagation(); // que Escape no cierre también el editor
   accion();
-});
+}, true); // antes de que la tecla llegue al texto
 // Algunos teclados de teléfono no avisan la tecla Enter, solo el salto de línea.
 campo.addEventListener('beforeinput', (e) => {
-  if (!estaAbierto(menuBarra) || e.inputType !== 'insertLineBreak') return;
+  if (!estaAbierto(menuBarra) || !/^insert(LineBreak|Paragraph)$/.test(e.inputType)) return;
   e.preventDefault();
   e.stopImmediatePropagation();
   opcionesBarra()[marcada].click();

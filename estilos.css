@@ -50,18 +50,18 @@ body { margin: 0; background: var(--fondo); color: var(--tinta); font: 1rem/1.5 
 h1, h2, p, ul { margin: 0; padding: 0; }
 ul { list-style: none; }
 h2 { font-size: 1.25rem; }
-button, input, select, textarea { font: inherit; color: inherit; } /* 16px: evita el zoom en iPhone */
+button, input, select { font: inherit; color: inherit; } /* 16px: evita el zoom en iPhone */
 button {
   min-height: 44px; padding: 0 16px; border: 1px solid var(--linea); border-radius: var(--r-control);
   background: var(--papel); cursor: pointer;
 }
 button:hover { border-color: var(--suave); }
 button:disabled { opacity: .45; cursor: default; }
-input, select, textarea {
+input, select {
   width: 100%; min-height: 44px; padding: 8px 12px;
   background: var(--papel); border: 1px solid var(--suave); border-radius: var(--r-control);
 }
-textarea, .nota, #lista-vuelta button { border-radius: var(--r-panel); }
+.nota, #lista-vuelta button { border-radius: var(--r-panel); }
 ::placeholder { color: var(--suave); opacity: 1; }
 :focus-visible { outline: 3px solid var(--marca); outline-offset: 2px; }
 .principal { background: var(--marca-fondo); border-color: var(--marca-fondo); color: var(--sobre-marca); font-weight: 600; }
@@ -261,8 +261,6 @@ dialog {
 dialog::backdrop { background: rgb(8 20 26 / .55); }
 label { display: grid; gap: 4px; font-weight: 600; }
 label > * { font-weight: 400; }
-textarea { resize: none; }
-#nota-texto { display: block; min-height: 320px; field-sizing: content; line-height: 1.6; }
 #nota-titulo { font-size: 1.25rem; font-weight: 600; }
 #titulo-error { margin-top: 6px; }
 .ayudas { position: sticky; top: 77px; z-index: 1; margin-bottom: 6px; padding: 6px 0 4px; background: var(--papel); }
@@ -477,6 +475,51 @@ body:not(.editando) .lapiz, .editando .ojo { display: none; }
 .markdown img { max-width: 100%; }
 .markdown hr { border: 0; border-top: 1px solid var(--linea); }
 
+#nota-texto { min-height: 320px; border: 1px solid var(--suave); border-radius: var(--r-panel); background: var(--papel); }
+#nota-texto:focus-within { outline: 3px solid var(--marca); outline-offset: 2px; }
+#nota-texto .cm-editor { outline: none; }
+#nota-texto .cm-scroller { overflow: visible; font: inherit; line-height: 1.6; }
+#nota-texto .cm-content { min-height: 318px; padding: 10px 0; caret-color: var(--marca); overflow-wrap: anywhere; }
+#nota-texto .cm-line { padding: 0 12px; }
+#nota-texto .cm-placeholder { color: var(--suave); }
+
+/* El resultado del Markdown mientras se escribe, igual que al leer */
+.v-negrita { font-weight: 700; }
+.v-cursiva { font-style: italic; }
+.v-subrayado { text-decoration: underline; }
+.v-tachado, .v-hecha { text-decoration: line-through; }
+.v-subrayado .v-tachado, .v-tachado .v-subrayado { text-decoration: underline line-through; }
+.v-hecha { color: var(--suave); }
+.v-sub, .v-sup { font-size: .75em; line-height: 0; }
+.v-sub { vertical-align: sub; }
+.v-sup { vertical-align: super; }
+.v-resaltado { padding: 0 3px; border-radius: var(--r-detalle); background: #ffdf9e; color: #16272e; }
+.v-codigo { padding: 1px 5px; border-radius: var(--r-detalle); background: var(--fondo); font-family: monospace; font-size: .9em; }
+.v-enlace { color: var(--marca); text-decoration: underline; text-underline-offset: 3px; }
+.v-nota { font-weight: 600; }
+.v-etiqueta { padding: 1px 8px; border-radius: 99px; background: var(--fondo); color: var(--marca); }
+#nota-texto .v-titulo { padding-top: 10px; font-weight: 700; line-height: 1.3; }
+.v-h1 { color: var(--titulo-1, inherit); font-size: 1.5rem; }
+.v-h2 { color: var(--titulo-2, inherit); font-size: 1.32rem; }
+.v-h3 { color: var(--titulo-3, inherit); font-size: 1.18rem; }
+.v-h4 { color: var(--titulo-4, inherit); font-size: 1.06rem; }
+.v-h5 { color: var(--titulo-5, inherit); font-size: .95rem; }
+.v-h6 { color: var(--titulo-6, var(--suave)); font-size: .875rem; }
+#nota-texto .v-punto { padding-left: calc(40px + var(--nivel, 0) * 24px); }
+.v-signo, .v-numero { display: inline-block; min-width: 28px; margin-left: -28px; }
+.v-signo:not(.v-casilla) { padding-left: 8px; }
+.v-casilla input { vertical-align: -4px; }
+span.v-casilla:not(.v-signo) { margin-right: 8px; }
+#nota-texto .v-cita { margin-left: 12px; border-left: 3px solid var(--linea); color: var(--suave); }
+#nota-texto .v-cita.v-punto { padding-left: calc(40px + var(--nivel, 0) * 24px); }
+#nota-texto .v-bloque-codigo { margin: 0 8px; background: var(--fondo); font-family: monospace; font-size: .9em; }
+.v-cerca { color: var(--suave); }
+.v-raya { display: inline-block; width: 100%; border-top: 1px solid var(--linea); vertical-align: middle; }
+.v-tabla { padding: 6px 12px; white-space: normal; cursor: pointer; }
+.v-tabla > * { margin: 0; }
+#nota-texto .fecha-tarea { padding: 2px 6px; border-radius: var(--r-detalle); background: var(--fondo); cursor: pointer; }
+#formato button[aria-pressed="true"] { border-color: var(--marca); background: var(--marca-fondo); color: var(--sobre-marca); }
+
 .ayuda { margin: 4px 0 16px; color: var(--suave); }
 #form-carpeta { display: grid; gap: 16px; }
 #carpeta-borrar { margin-right: auto; }
@@ -552,7 +595,7 @@ html[data-estilo="3d"] button:not(:where(.rama button, .menu-flotante button, .n
 html[data-estilo="3d"] #nuevo-barra, html[data-estilo="3d"] button.principal, .forma-muestra[data-estilo="3d"] .m-boton { --canto: color-mix(in srgb, var(--marca-fondo) 60%, #000); }
 html[data-estilo="3d"] button:not(:where(.rama button, .menu-flotante button, .nota, #ir-ajustes, #alternar-menu, #vistas button, #mover-destinos button, #lista-vuelta button, #calendario-dias button:not(.principal), .dia button, .columna header button, .entrada-titulo, .como-enlace, .tarea-texto, .cuando, .discreto, #aviso button, .muestra-color)):active, html[data-estilo="3d"] #nuevo-barra:active { transform: translateY(4px); box-shadow: 0 0 0 var(--canto), 0 1px 3px rgb(0 0 0 / .3); }
 html[data-estilo="3d"] :where(.nota, .tarjeta, figure, #lector, dialog, .menu-flotante, .columna, #aviso-copia, .desplaza, #lista-vuelta button), .forma-muestra[data-estilo="3d"] { box-shadow: 0 3px 0 var(--linea), 0 10px 20px rgb(0 0 0 / .16); }
-html[data-estilo="3d"] :where(input:not([type=checkbox], [type=radio], [type=color]), textarea, select) { box-shadow: inset 0 3px 5px rgb(0 0 0 / .16); }
+html[data-estilo="3d"] :where(input:not([type=checkbox], [type=radio], [type=color]), #nota-texto, select) { box-shadow: inset 0 3px 5px rgb(0 0 0 / .16); }
 
 [data-estilo="relieve"] { --luz: #fff; --sombra: rgb(20 45 55 / .24); }
 [data-tema="oscuro"][data-estilo="relieve"], [data-tema="oscuro"] [data-estilo="relieve"] { --luz: rgb(255 255 255 / .08); --sombra: rgb(0 0 0 / .55); }
@@ -561,7 +604,7 @@ html[data-estilo="relieve"] button:not(:where(.rama button, .menu-flotante butto
 html[data-estilo="relieve"] button:not(:where(.rama button, .menu-flotante button, .nota, #ir-ajustes, #alternar-menu, #vistas button, #mover-destinos button, #lista-vuelta button, #calendario-dias button:not(.principal), .dia button, .columna header button, .entrada-titulo, .como-enlace, .tarea-texto, .cuando, .discreto, #aviso button, .muestra-color), .principal) { background-color: var(--fondo); }
 html[data-estilo="relieve"] :where(.nota, .tarjeta, figure, #lector, dialog, .menu-flotante, .columna, #aviso-copia, .desplaza, #lista-vuelta button), .forma-muestra[data-estilo="relieve"] { border-color: transparent; background-color: var(--fondo); box-shadow: 6px 6px 14px var(--sombra), -6px -6px 14px var(--luz); }
 html[data-estilo="relieve"] :where(dialog, .menu-flotante) { box-shadow: 0 8px 28px rgb(8 20 26 / .35); }
-html[data-estilo="relieve"] :where(input:not([type=checkbox], [type=radio], [type=color]), textarea, select) { background-color: var(--fondo); box-shadow: inset 3px 3px 6px var(--sombra), inset -3px -3px 6px var(--luz); }
+html[data-estilo="relieve"] :where(input:not([type=checkbox], [type=radio], [type=color]), #nota-texto, select) { background-color: var(--fondo); box-shadow: inset 3px 3px 6px var(--sombra), inset -3px -3px 6px var(--luz); }
 
 html[data-estilo="cristal"] body::before { content: ""; position: fixed; inset: 0; z-index: -1; }
 html[data-estilo="cristal"] body::before, .forma-muestra[data-estilo="cristal"] {
@@ -583,7 +626,7 @@ html[data-estilo="comic"], .forma-muestra[data-estilo="comic"] { --linea: var(--
 html[data-estilo="comic"] button:not(:where(.rama button, .menu-flotante button, .nota, #ir-ajustes, #alternar-menu, #vistas button, #mover-destinos button, #lista-vuelta button, #calendario-dias button:not(.principal), .dia button, .columna header button, .entrada-titulo, .como-enlace, .tarea-texto, .cuando, .discreto, #aviso button, .muestra-color)), html[data-estilo="comic"] #nuevo-barra, .forma-muestra[data-estilo="comic"] .m-boton { border: 2px solid var(--tinta); box-shadow: 3px 3px 0 var(--tinta); font-weight: 600; }
 html[data-estilo="comic"] button:not(:where(.rama button, .menu-flotante button, .nota, #ir-ajustes, #alternar-menu, #vistas button, #mover-destinos button, #lista-vuelta button, #calendario-dias button:not(.principal), .dia button, .columna header button, .entrada-titulo, .como-enlace, .tarea-texto, .cuando, .discreto, #aviso button, .muestra-color)):active, html[data-estilo="comic"] #nuevo-barra:active { transform: translate(3px, 3px); box-shadow: none; }
 html[data-estilo="comic"] :where(.nota, .tarjeta, figure, #lector, dialog, .menu-flotante, .columna, #aviso-copia, .desplaza, #lista-vuelta button), .forma-muestra[data-estilo="comic"] { border: 2px solid var(--tinta); box-shadow: 4px 4px 0 var(--tinta); }
-html[data-estilo="comic"] :where(input:not([type=checkbox], [type=radio], [type=color]), textarea, select) { border: 2px solid var(--tinta); }
+html[data-estilo="comic"] :where(input:not([type=checkbox], [type=radio], [type=color]), #nota-texto, select) { border: 2px solid var(--tinta); }
 
 html[data-estilo="neon"] button:not(:where(.rama button, .menu-flotante button, .nota, #ir-ajustes, #alternar-menu, #vistas button, #mover-destinos button, #lista-vuelta button, #calendario-dias button:not(.principal), .dia button, .columna header button, .entrada-titulo, .como-enlace, .tarea-texto, .cuando, .discreto, #aviso button, .muestra-color)), html[data-estilo="neon"] #nuevo-barra, .forma-muestra[data-estilo="neon"] .m-boton {
   border-color: var(--marca);
@@ -591,4 +634,4 @@ html[data-estilo="neon"] button:not(:where(.rama button, .menu-flotante button, 
 }
 html[data-estilo="neon"] button:not(:where(.rama button, .menu-flotante button, .nota, #ir-ajustes, #alternar-menu, #vistas button, #mover-destinos button, #lista-vuelta button, #calendario-dias button:not(.principal), .dia button, .columna header button, .entrada-titulo, .como-enlace, .tarea-texto, .cuando, .discreto, #aviso button, .muestra-color), .principal, .peligro) { color: var(--marca); }
 html[data-estilo="neon"] :where(.nota, .tarjeta, figure, #lector, dialog, .menu-flotante, .columna, #aviso-copia, .desplaza, #lista-vuelta button), .forma-muestra[data-estilo="neon"] { border-color: var(--marca); box-shadow: 0 0 14px color-mix(in srgb, var(--marca-fondo) 38%, transparent); }
-html[data-estilo="neon"] :where(input:not([type=checkbox], [type=radio], [type=color]), textarea, select) { border-color: var(--marca); }
+html[data-estilo="neon"] :where(input:not([type=checkbox], [type=radio], [type=color]), #nota-texto, select) { border-color: var(--marca); }

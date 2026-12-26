@@ -220,7 +220,7 @@ enTelefono.addEventListener('change', () => { document.body.classList.remove('me
 document.addEventListener('keydown', (e) => {
   if (e.key !== 'Escape' || document.querySelector('dialog[open], :popover-open')) return;
   if (document.body.classList.contains('menu-abierto')) cerrarMenu();
-  else if (camino.length && !e.target.matches('input, select, textarea')) cerrarLector();
+  else if (camino.length && !e.target.matches('input, select, textarea, [contenteditable]')) cerrarLector();
 });
 aplicarMenu();
 

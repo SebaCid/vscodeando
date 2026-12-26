@@ -15,12 +15,12 @@ Al escribir `/` se abre un menú con todas las opciones: títulos, listas, forma
 
 Con `@` se elige una fecha: calendario, hoy, mañana, próximo lunes, fin de mes y otras. También entiende fechas escritas, como `@15/8`, `@15 de agosto` o `@en 10 días`.
 
-Las notas usan Markdown con la sintaxis de Obsidian:
+Las notas usan Markdown con la sintaxis de Obsidian. Al completar una marca y seguir con un espacio, los símbolos se ocultan y queda el resultado; la nota se guarda igual, con sus símbolos:
 
 | Escribes | Resultado |
 | --- | --- |
 | `[[Nota]]`, `[[Nota\|texto]]`, `[[Nota#Título]]` | Enlace a otra nota. Al escribir `[[` aparecen sugerencias |
-| `- [ ] Pagar la luz` | Tarea que se marca al leer la nota |
+| `- [ ] Pagar la luz` | Tarea que se marca al leer o al escribir |
 | `- [ ] Pagar la luz 📅 2026-12-31` | Tarea que aparece en Hoy desde ese día (formato del complemento Tasks) |
 | `#idea` | Etiqueta. Al tocarla se buscan las notas que la llevan |
 | `# Título` … `###### Título` | Títulos de seis niveles, con un espacio después de los `#` |
@@ -76,13 +76,14 @@ Este repositorio es público: no guardes en él notas personales, copias de segu
 
 ## Tecnología
 
-HTML, CSS y JavaScript, sin compilación. Para una app de este tamaño basta con eso, y se abre en cualquier dispositivo. La única biblioteca es [markdown-it](https://github.com/markdown-it/markdown-it) 15.2.1 (licencia MIT), incluida en `vendor/`.
+HTML, CSS y JavaScript, sin compilación. Para una app de este tamaño basta con eso, y se abre en cualquier dispositivo. Usa dos bibliotecas con licencia MIT, incluidas en `vendor/`: [markdown-it](https://github.com/markdown-it/markdown-it) 15.2.1 para leer y [CodeMirror](https://codemirror.net/) 6 para escribir (`state` 6.7.6, `view` 6.44.5 y `commands` 6.11.2, unidos con esbuild en la variable `CM`).
 
 | Archivo | Contenido |
 | --- | --- |
 | `index.html` | Estructura de la pantalla |
 | `estilos.css` | Diseño para teléfono, computador y modo oscuro |
 | `notas.js` | Datos, guardado, búsqueda y enlaces |
+| `editor.js`, `vivo.js` | Campo donde se escribe la nota y qué símbolos oculta |
 | `carpetas.js` | Árbol de carpetas y áreas |
 | `tareas.js` | Tareas escritas en las notas y sus fechas |
 | `papelera.js` | Borrar y recuperar |

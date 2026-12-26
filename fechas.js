@@ -15,10 +15,15 @@
   };
   const MARCA = /📅\uFE0F?\s*(\d{4})-(\d{2})-(\d{2})(?!\d)/gu;
 
+  // Prepararlos es lento y el editor muestra muchas fechas: se guardan.
+  const escritores = {};
+
   // conAnio: false lo omite, para fechas del año en curso.
   function mostrar(f, formato, conAnio = true) {
     if (!/\W/.test(formato)) {
-      return f.toLocaleDateString('es', { day: 'numeric', month: formato === 'largo' ? 'long' : 'short', ...(conAnio && { year: 'numeric' }) });
+      const clave = `${formato} ${conAnio}`;
+      escritores[clave] ??= new Intl.DateTimeFormat('es', { day: 'numeric', month: formato === 'largo' ? 'long' : 'short', ...(conAnio && { year: 'numeric' }) });
+      return escritores[clave].format(f);
     }
     const partes = {
       d: String(f.getDate()).padStart(2, '0'),
