@@ -436,9 +436,9 @@ document.addEventListener('keydown', (e) => {
   alternarModo();
 });
 
-$('borrar').onclick = () => {
+$('borrar').onclick = $('lector-eliminar').onclick = () => {
   guardarEdicion(true);
-  if (!tirar('lector-error', (d) => Papelera.tirarNota(d, edicion.id), 'La nota está en la papelera.')) return;
+  if (!tirar('lector-error', (d) => Papelera.tirarNota(d, camino.at(-1)), 'La nota está en la papelera.')) return;
   clearTimeout(guardadoPendiente);
   edicion = null;
   pintar();
