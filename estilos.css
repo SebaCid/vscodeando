@@ -433,7 +433,7 @@ body:not(.editando) .lapiz, .editando .ojo { display: none; }
 #lector-fijar[aria-pressed="false"] span { filter: grayscale(1) brightness(.75); }
 #lector-fijar[aria-pressed="true"] { border-color: var(--marca); }
 #lector-carpeta, #lector-eliminar { font-size: 1.25rem; line-height: 1; white-space: nowrap; }
-#lector-eliminar { margin-right: auto; }
+#lector-fijar { margin-right: auto; }
 #lector-titulo { margin-bottom: 12px; font-size: 1.6rem; line-height: 1.25; overflow-wrap: anywhere; outline: none; }
 #vuelta { margin-top: 32px; padding-top: 16px; border-top: 1px solid var(--linea); }
 #vuelta h3 { margin: 0 0 8px; font-size: 1rem; }
@@ -538,7 +538,7 @@ body:not(.editando) .lapiz, .editando .ojo { display: none; }
 }
 
 @media (max-width: 400px) { /* que quepan todos los botones de la nota */
-  #lector > header { flex-wrap: wrap; gap: 5px; }
+  #lector > header { flex-wrap: wrap; justify-content: flex-end; gap: 5px; }
   #lector > header button { min-width: 40px; padding: 0 6px; }
 }
 
