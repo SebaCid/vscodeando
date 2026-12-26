@@ -192,7 +192,7 @@
       .sort((a, b) => !!b.fijada - !!a.fijada || b.editada - a.editada);
   }
 
-  const api = { CLAVE, crearAlmacen, ponerNota, tituloLibre, validarTitulo, buscarNotas, resolverEnlace, enlacesDeVuelta, sugerirTitulos };
+  const api = { normalizar, CLAVE, crearAlmacen, ponerNota, tituloLibre, validarTitulo, buscarNotas, resolverEnlace, enlacesDeVuelta, sugerirTitulos };
   if (typeof module !== 'undefined') module.exports = api;
   else raiz.Notas = api;
 })(globalThis);

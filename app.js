@@ -454,6 +454,7 @@ let elegida = 0; // sugerencia marcada
 // Reemplaza un tramo del texto. execCommand conserva la opción de deshacer.
 function escribir(desde, hasta, texto) {
   campo.focus();
+  if (desde === hasta && !texto) return; // «delete» borraría la letra anterior
   campo.setSelectionRange(desde, hasta);
   if (!document.execCommand(texto ? 'insertText' : 'delete', false, texto)) {
     campo.setRangeText(texto, desde, hasta, 'end');
@@ -541,14 +542,15 @@ campo.addEventListener('beforeinput', (e) => {
   escribir(cursor, cursor, `\n${m[1]}${m[3] ? Number(m[3]) + 1 + m[4] : m[2]}${m[5]}${m[6] ? '[ ] ' : ''}`);
 });
 
-// Pone una marca al comienzo de cada línea seleccionada, o la quita si ya está.
-function marcarLineas(marca) {
+// Pone una marca al comienzo de cada línea seleccionada. Si ya está, la quita,
+// salvo que se pida dejarla puesta.
+function marcarLineas(marca, alternar = true) {
   const inicio = campo.value.lastIndexOf('\n', campo.selectionStart - 1) + 1;
   const salto = campo.value.indexOf('\n', campo.selectionEnd);
   const fin = salto < 0 ? campo.value.length : salto;
   const lineas = campo.value.slice(inicio, fin).split('\n').map((l) => {
-    const [, sangria, previa, resto] = /^(\s*)([-*+] \[[ xX]\] |[-*+] |#{1,6} )?(.*)$/.exec(l);
-    return sangria + (previa === marca ? '' : marca) + resto;
+    const [, sangria, previa, resto] = /^(\s*)([-*+] \[[ xX]\] |[-*+] |\d+[.)] |> |#{1,6} )?(.*)$/.exec(l);
+    return sangria + (alternar && previa === marca ? '' : marca) + resto;
   });
   escribir(inicio, fin, lineas.join('\n'));
 }

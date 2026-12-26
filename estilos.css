@@ -411,6 +411,15 @@ sub, sup { font-size: .75em; line-height: 0; }
 #sugerencias li { min-height: 44px; padding: 10px 12px; cursor: pointer; overflow-wrap: anywhere; }
 #sugerencias li[aria-selected="true"] { background: var(--marca-fondo); color: var(--sobre-marca); }
 
+/* Menú que se abre al escribir «/» */
+#nota-escritura { position: relative; }
+#opciones-barra { position: absolute; z-index: 2; width: min(300px, 100%); overflow-y: auto; overscroll-behavior: contain; }
+#opciones-barra li { display: flex; align-items: center; gap: 12px; min-height: 44px; padding: 0 12px; border-radius: var(--r-detalle); cursor: pointer; }
+#opciones-barra .grupo { min-height: 32px; color: var(--suave); font-size: .8125rem; font-weight: 600; cursor: default; }
+#opciones-barra .signo { flex: none; width: 28px; text-align: center; font-weight: 600; }
+#opciones-barra .marca { margin-left: auto; color: var(--suave); font-size: .875rem; white-space: pre; }
+#opciones-barra [aria-selected="true"], #opciones-barra [aria-selected="true"] .marca { background: var(--marca-fondo); color: var(--sobre-marca); }
+
 #lector-modo { display: grid; place-items: center; padding: 0 12px; }
 #lector-modo svg { width: 24px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 body:not(.editando) .lapiz, .editando .ojo { display: none; }

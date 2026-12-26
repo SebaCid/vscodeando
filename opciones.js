@@ -71,7 +71,7 @@ $('opcion-nota').onclick = alOpcion((o) => {
   nuevaNota({ carpetaId, baseId: o.tipo === 'base' ? o.id : '' });
 });
 
-$('opcion-mover').onclick = alOpcion(({ tipo, id, nombre }) => {
+function elegirDestino({ tipo, id, nombre }) {
   const actual = tipo === 'carpeta' ? Carpetas.buscar(datos, id).padreId : lugarDe({ tipo, id });
   const propias = tipo === 'carpeta' ? Carpetas.conDescendientes(datos, id) : new Set();
   const destino = (carpetaId, texto, nivel, icono) => {
@@ -90,7 +90,8 @@ $('opcion-mover').onclick = alOpcion(({ tipo, id, nombre }) => {
       .map((c) => destino(c.id, c.nombre, c.nivel, colorear(crear('span', { className: 'punto' }), c.id))),
   );
   $('dialogo-mover').showModal();
-});
+}
+$('opcion-mover').onclick = alOpcion(elegirDestino);
 $('mover-cancelar').onclick = () => $('dialogo-mover').close();
 
 $('opcion-eliminar').onclick = alOpcion(({ tipo, id, nombre, error }) => {

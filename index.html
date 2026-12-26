@@ -72,8 +72,9 @@
             </div>
             <ul id="sugerencias" role="listbox" aria-label="Notas para enlazar" hidden></ul>
           </div>
-          <textarea id="nota-texto" aria-label="Texto de la nota" placeholder="Escribe en Markdown. Usa [[ para enlazar otra nota y - [ ] para una tarea."
-            aria-controls="sugerencias" aria-autocomplete="list"></textarea>
+          <textarea id="nota-texto" aria-label="Texto de la nota" placeholder="Escribe / para ver todas las opciones o [[ para enlazar otra nota."
+            aria-controls="sugerencias opciones-barra" aria-autocomplete="list"></textarea>
+          <ul id="opciones-barra" class="menu-flotante" role="listbox" aria-label="Opciones para insertar" hidden></ul>
           <div class="acciones">
             <button id="borrar" class="peligro" type="button">Borrar nota</button>
             <span class="ayuda">Los cambios se guardan solos.</span>
@@ -329,6 +330,7 @@
   <script src="deslizar.js"></script>
   <script src="hoy.js"></script>
   <script src="calendario.js"></script>
+  <script src="barra.js"></script>
   <script src="ajustes.js"></script>
   <script src="historial.js"></script>
 </body>
