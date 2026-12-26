@@ -495,6 +495,12 @@ campo.addEventListener('keydown', (e) => {
 });
 
 // Enter dentro de una lista agrega otro punto; en un punto vacío, la termina.
+campo.addEventListener('keydown', (e) => {
+  const nombre = { b: 'negrita', i: 'cursiva', u: 'subrayado' }[e.key.toLowerCase()];
+  if (!nombre || !(esMac ? e.metaKey : e.ctrlKey) || e.shiftKey || e.altKey) return;
+  e.preventDefault();
+  darFormato(nombre);
+});
 campo.addEventListener('beforeinput', (e) => {
   if (e.inputType !== 'insertLineBreak' || campo.selectionStart !== campo.selectionEnd) return;
   const cursor = campo.selectionStart;
@@ -525,6 +531,19 @@ function envolver(antes, despues) {
   if (!texto) campo.setSelectionRange(a + antes.length, a + antes.length);
 }
 
+// Pone o quita un formato, cambiando solo el tramo necesario para poder deshacer.
+function darFormato(nombre) {
+  const antes = campo.value;
+  const { texto, ini, fin } = Formato.alternar(antes, campo.selectionStart, campo.selectionEnd, nombre);
+  if (texto === antes) return campo.focus();
+  let a = 0;
+  while (a < texto.length && texto[a] === antes[a]) a++;
+  let z = 0;
+  while (z < Math.min(texto.length, antes.length) - a && texto.at(-1 - z) === antes.at(-1 - z)) z++;
+  escribir(a, antes.length - z, texto.slice(a, texto.length - z));
+  campo.setSelectionRange(ini, fin);
+}
+
 // Cada toque agrega un #, hasta seis; el siguiente vuelve a texto normal.
 function subirNivel() {
   const inicio = campo.value.lastIndexOf('\n', campo.selectionStart - 1) + 1;
@@ -537,7 +556,6 @@ const formatos = {
   tarea: () => marcarLineas('- [ ] '),
   lista: () => marcarLineas('- '),
   titulo: subirNivel,
-  negrita: () => envolver('**', '**'),
   fecha: () => {
     const hoy = new Date();
     const dos = (n) => String(n).padStart(2, '0');
@@ -545,7 +563,8 @@ const formatos = {
     escribir(campo.selectionStart, campo.selectionEnd, `${antes}📅 ${hoy.getFullYear()}-${dos(hoy.getMonth() + 1)}-${dos(hoy.getDate())}`);
   },
 };
-for (const b of $('formato').children) {
+for (const nombre of Object.keys(Formato.MARCAS)) formatos[nombre] = () => darFormato(nombre);
+for (const b of $('formato').querySelectorAll('button')) {
   b.onpointerdown = (e) => e.preventDefault(); // conserva la selección y el teclado
   b.onclick = () => formatos[b.dataset.formato]();
 }

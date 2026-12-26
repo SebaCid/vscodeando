@@ -56,7 +56,14 @@
               <button type="button" data-formato="fecha">📅 Fecha</button>
               <button type="button" data-formato="lista">• Lista</button>
               <button type="button" data-formato="titulo" title="Cada toque baja un nivel, hasta seis"># Título</button>
-              <button type="button" data-formato="negrita"><strong>Negrita</strong></button>
+              <span class="letras">
+                <button type="button" data-formato="negrita" aria-label="Negrita" title="Negrita"><strong>N</strong></button>
+                <button type="button" data-formato="cursiva" aria-label="Cursiva" title="Cursiva"><em>C</em></button>
+                <button type="button" data-formato="subrayado" aria-label="Subrayado" title="Subrayado"><u>S</u></button>
+                <button type="button" data-formato="tachado" aria-label="Tachado" title="Tachado"><s>T</s></button>
+                <button type="button" data-formato="subindice" aria-label="Subíndice" title="Subíndice">x<sub>2</sub></button>
+                <button type="button" data-formato="superindice" aria-label="Superíndice" title="Superíndice">x<sup>2</sup></button>
+              </span>
             </div>
             <ul id="sugerencias" role="listbox" aria-label="Notas para enlazar" hidden></ul>
           </div>
@@ -239,6 +246,7 @@
   <script src="notas.js"></script>
   <script src="tareas.js"></script>
   <script src="copia.js"></script>
+  <script src="formato.js"></script>
   <script src="app.js"></script>
   <script src="vistas.js"></script>
   <script src="menu.js"></script>

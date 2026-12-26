@@ -1,5 +1,5 @@
 // Convierte Markdown con la sintaxis de Obsidian en HTML. El HTML escrito dentro
-// de una nota se muestra como texto y los enlaces javascript: se descartan.
+// de una nota se muestra como texto, salvo <u>, <sub> y <sup>, y los enlaces javascript: se descartan.
 (function (raiz) {
   'use strict';
 
@@ -58,6 +58,28 @@
       state.posMax = posMax;
     }
     state.pos = fin + 2;
+    return true;
+  });
+
+  // Subrayado, subíndice y superíndice: <u>, <sub> y <sup>, sin atributos y
+  // con su cierre. Obsidian los escribe igual.
+  md.inline.ruler.before('link', 'etiqueta_html', (state, silent) => {
+    const { src, pos, posMax } = state;
+    const tag = ['u', 'sub', 'sup'].find((t) => src.startsWith(`<${t}>`, pos));
+    if (!tag) return false;
+    const inicio = pos + tag.length + 2;
+    const cierre = `</${tag}>`;
+    const fin = src.indexOf(cierre, inicio);
+    if (fin <= inicio || fin + cierre.length > posMax) return false;
+    if (!silent) {
+      state.push('marca_open', tag, 1);
+      state.pos = inicio;
+      state.posMax = fin;
+      state.md.inline.tokenize(state);
+      state.push('marca_close', tag, -1);
+      state.posMax = posMax;
+    }
+    state.pos = fin + cierre.length;
     return true;
   });
 

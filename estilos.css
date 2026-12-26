@@ -320,7 +320,10 @@ figure details :is(th, td) { padding: 4px 20px 4px 0; font-weight: 400; text-ali
 .campo .como-enlace { flex: none; }
 
 #formato { display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; padding: 4px; }
-#formato button { flex: none; padding: 0 12px; }
+#formato button { flex: none; padding: 0 10px; white-space: nowrap; }
+.letras { display: flex; flex: none; gap: 6px; }
+.letras button { min-width: 44px; font-size: 1.0625rem; }
+sub, sup { font-size: .75em; line-height: 0; }
 #sugerencias { margin-top: 4px; border: 1px solid var(--suave); border-radius: 8px; overflow: hidden; }
 #sugerencias li { min-height: 44px; padding: 10px 12px; cursor: pointer; overflow-wrap: anywhere; }
 #sugerencias li[aria-selected="true"] { background: var(--marca); color: var(--sobre-marca); }
@@ -419,6 +422,10 @@ figure details :is(th, td) { padding: 4px 20px 4px 0; font-weight: 400; text-ali
   /* Al escribir, la barra de formato queda arriba y lo demás deja lugar al teclado */
   .editando .barra { position: static; }
   .editando .ayudas { top: 0; }
+  /* Los formatos de texto van en su propia fila, todos a la vista */
+  #formato { display: grid; grid-template-columns: repeat(5, max-content); }
+  .letras { grid-row: 1; grid-column: 1 / -1; position: sticky; left: 4px; width: calc(100vw - 40px); }
+  #formato .letras button { flex: 1; min-width: 0; padding: 0; }
   .editando #nuevo-barra { display: none; }
   #lector { margin: -12px -16px 0; padding: 0 16px 24px; border-width: 0 0 1px; border-radius: 0; }
   #lector > header { gap: 6px; }

@@ -20,7 +20,9 @@ Las notas usan Markdown con la sintaxis de Obsidian:
 | `- [ ] Pagar la luz 📅 2026-12-31` | Tarea que aparece en Hoy desde ese día (formato del complemento Tasks) |
 | `#idea` | Etiqueta. Al tocarla se buscan las notas que la llevan |
 | `# Título` … `###### Título` | Títulos de seis niveles, con un espacio después de los `#` |
-| `==texto==`, `**texto**`, tablas, código | Formato |
+| `**negrita**`, `*cursiva*`, `~~tachado~~`, `==resaltado==` | Formato del texto |
+| `<u>subrayado</u>`, `H<sub>2</sub>O`, `x<sup>2</sup>` | Subrayado, subíndice y superíndice. Son las únicas etiquetas HTML que se aplican |
+| Tablas, `` `código` `` | Igual que en Obsidian |
 
 Para conectar ideas al estilo Zettelkasten:
 
@@ -28,7 +30,7 @@ Para conectar ideas al estilo Zettelkasten:
 - Un enlace a una nota que no existe se ve punteado y, al tocarlo, la crea.
 - Al cambiar el título de una nota se actualizan sus enlaces. Por eso los títulos no se repiten ni llevan `# | ^ : [ ] / \ %%`.
 
-El HTML escrito en una nota se muestra como texto y no se ejecuta. Todavía no se incrustan notas (`![[Nota]]` se ve como enlace) ni se enlaza a párrafos.
+En el editor, los botones ponen y quitan cada formato sobre el texto elegido. El resto del HTML escrito en una nota se muestra como texto y no se ejecuta. Todavía no se incrustan notas (`![[Nota]]` se ve como enlace) ni se enlaza a párrafos.
 
 ## Bases de datos
 
@@ -83,6 +85,7 @@ HTML, CSS y JavaScript, sin compilación. Para una app de este tamaño basta con
 | `copia.js` | Copia de seguridad en ZIP |
 | `bases.js` | Propiedades, filtros, orden y datos de los gráficos |
 | `markdown.js` | Conversión de Markdown y sintaxis de Obsidian |
+| `formato.js` | Poner y quitar formatos en el editor |
 | `app.js` | Lista de notas, lectura y edición |
 | `menu.js` | Menú lateral, carpetas y «+ Nuevo» |
 | `arrastrar.js` | Mover con el dedo |
