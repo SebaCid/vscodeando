@@ -388,6 +388,8 @@ figure details :is(th, td) { padding: 4px 20px 4px 0; font-weight: 400; text-ali
   }
   #fondo-menu { position: fixed; inset: 0; z-index: 3; background: rgb(8 20 26 / .55); }
   .menu-abierto { overflow: hidden; }
+  .menu-animado :is(#menu, #fondo-menu) { transition: transform .2s ease-out, opacity .2s ease-out; }
+  main, #menu, #fondo-menu { touch-action: pan-y pinch-zoom; } /* de lado se abre y se cierra el menú */
   .rama button { min-height: 44px; }
   .flecha { width: 34px; }
   .mas { width: 44px; }
