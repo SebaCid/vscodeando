@@ -467,7 +467,7 @@ function escribir(desde, hasta, texto) {
 const enlaceEnCurso = () => /\[\[([^\[\]\n|#]*)$/.exec(campo.value.slice(0, campo.selectionStart));
 
 function cerrarSugerencias() {
-  $('sugerencias').hidden = true;
+  cerrarAlEscribir($('sugerencias'));
   campo.removeAttribute('aria-activedescendant');
 }
 
@@ -494,7 +494,7 @@ function sugerir() {
     li.onclick = () => elegirSugerencia(i);
     return li;
   }));
-  $('sugerencias').hidden = false;
+  abrirAlEscribir($('sugerencias'), 200);
   marcarSugerencia(0);
 }
 
@@ -512,7 +512,7 @@ campo.addEventListener('input', sugerir);
 campo.addEventListener('click', sugerir);
 campo.addEventListener('blur', cerrarSugerencias);
 campo.addEventListener('keydown', (e) => {
-  if ($('sugerencias').hidden || e.isComposing) return;
+  if (!estaAbierto($('sugerencias')) || e.isComposing) return;
   const accion = {
     ArrowDown: () => marcarSugerencia(elegida + 1),
     ArrowUp: () => marcarSugerencia(elegida - 1),

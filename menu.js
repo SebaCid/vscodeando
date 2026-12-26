@@ -226,15 +226,12 @@ aplicarMenu();
 
 // --- Botón «+»: nota, carpeta o base de datos ---
 
-// Pone un menú flotante junto a su botón, sin salirse de la pantalla.
-function ubicarMenu(m, b) {
-  const r = b.getBoundingClientRect();
-  const cabe = r.bottom + 44 * m.querySelectorAll('button').length + 30 < innerHeight;
-  m.style.left = `${Math.max(8, Math.min(r.left, innerWidth - 256))}px`;
-  m.style.top = cabe ? `${r.bottom + 6}px` : 'auto';
-  m.style.bottom = cabe ? 'auto' : `${innerHeight - r.top + 6}px`;
+// El navegador abre el menú después de este aviso; se ubica antes de que se vea.
+for (const b of document.querySelectorAll('.abrir-nuevo')) {
+  b.addEventListener('click', () => requestAnimationFrame(() => {
+    if (estaAbierto($('menu-nuevo'))) anclar($('menu-nuevo'), junto(b));
+  }));
 }
-for (const b of document.querySelectorAll('.abrir-nuevo')) b.addEventListener('click', () => ubicarMenu($('menu-nuevo'), b));
 const alElegir = (accion) => () => { $('menu-nuevo').hidePopover(); accion(); };
 $('nueva').onclick = alElegir(() => { cerrarMenu(); nuevaNota(); });
 $('nueva-carpeta').onclick = alElegir(() => abrirDialogoCarpeta(null));

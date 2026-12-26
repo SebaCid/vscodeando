@@ -7,7 +7,8 @@
 
 let opcion = null; // { el, tipo, id, nombre } del elemento con el menú abierto
 
-function abrirOpciones(el, x, y) {
+// aire: con el dedo, el menú se abre un poco más allá para que no lo tape.
+function abrirOpciones(el, x, y, aire = 24) {
   cerrarOpciones();
   tocoFuera = false;
   const [tipo, id] = el.dataset.mover.split(':');
@@ -21,10 +22,7 @@ function abrirOpciones(el, x, y) {
   el.classList.add('elegido');
   const m = $('menu-opciones');
   m.showModal();
-  // Junto al dedo y sin salirse de la pantalla.
-  const abajo = y + 24;
-  m.style.left = `${Math.max(8, Math.min(x, innerWidth - m.offsetWidth - 8))}px`;
-  m.style.top = `${abajo + m.offsetHeight + 8 < innerHeight ? abajo : Math.max(8, y - 24 - m.offsetHeight)}px`;
+  anclar(m, juntoAlPunto(el, x, y), { aire });
 }
 
 function cerrarOpciones() {
@@ -50,7 +48,7 @@ document.addEventListener('contextmenu', (e) => {
   const el = e.target.closest?.('[data-mover]');
   if (arrastre || !el) return; // con el dedo lo abre arrastrar.js
   e.preventDefault();
-  abrirOpciones(el, e.clientX, e.clientY - 20);
+  abrirOpciones(el, e.clientX, e.clientY, 4);
 });
 
 const alOpcion = (accion) => () => {

@@ -71,11 +71,11 @@
                 <button type="button" data-formato="superindice" aria-label="Superíndice" title="Superíndice">x<sup>2</sup></button>
               </span>
             </div>
-            <ul id="sugerencias" role="listbox" aria-label="Notas para enlazar" hidden></ul>
+            <ul id="sugerencias" class="menu-flotante" popover="manual" role="listbox" aria-label="Notas para enlazar"></ul>
           </div>
           <textarea id="nota-texto" aria-label="Texto de la nota" placeholder="Escribe / para ver todas las opciones, @ para una fecha o [[ para enlazar otra nota."
             aria-controls="sugerencias opciones-barra" aria-autocomplete="list"></textarea>
-          <ul id="opciones-barra" class="menu-flotante" role="listbox" aria-label="Opciones para insertar" hidden></ul>
+          <ul id="opciones-barra" class="menu-flotante" popover="manual" role="listbox" aria-label="Opciones para insertar"></ul>
           <div class="acciones">
             <button id="borrar" class="peligro" type="button">Borrar nota</button>
             <span class="ayuda">Los cambios se guardan solos.</span>
@@ -324,6 +324,7 @@
   <script src="copia.js"></script>
   <script src="formato.js"></script>
   <script src="app.js"></script>
+  <script src="ubicar.js"></script>
   <script src="vistas.js"></script>
   <script src="menu.js"></script>
   <script src="arrastrar.js"></script>

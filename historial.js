@@ -2,7 +2,8 @@
 
 // Botón o gesto «atrás»: vuelve a lo que se veía antes en vez de salir de la app.
 // Cada vista distinta es una entrada del historial del navegador. Un menú o un
-// diálogo abierto ocupa otra, así «atrás» solo lo cierra.
+// diálogo abierto ocupa otra, así «atrás» solo lo cierra. Los que aparecen al
+// escribir no cuentan.
 
 let paso = { n: 0, vista: '', capa: false }; // la entrada actual
 const vistas = []; // vista de cada entrada, para saber cuál es la anterior
@@ -14,7 +15,7 @@ let ultimaNota = null; // vista con la última nota abierta
 try { history.scrollRestoration = 'manual'; } catch { /* no disponible */ }
 
 const leerVista = () => JSON.stringify({ camino, pantalla, carpetaActiva, baseActiva });
-const capasAbiertas = () => [...document.querySelectorAll('dialog[open], :popover-open')];
+const capasAbiertas = () => [...document.querySelectorAll('dialog[open], :popover-open:not([popover="manual"])')];
 const hayCapa = () => capasAbiertas().length > 0 || (enTelefono.matches && document.body.classList.contains('menu-abierto'));
 
 function anotar(como, siguiente) {
@@ -88,7 +89,7 @@ addEventListener('popstate', ({ state }) => {
 
 addEventListener('scroll', () => { if (!hayCapa()) alturas[paso.n] = scrollY; }, { passive: true });
 for (const d of document.querySelectorAll('dialog')) new MutationObserver(registrar).observe(d, { attributeFilter: ['open'] });
-for (const p of document.querySelectorAll('[popover]')) p.addEventListener('toggle', registrar);
+for (const p of document.querySelectorAll('[popover]:not([popover="manual"])')) p.addEventListener('toggle', registrar);
 
 // --- Botón «Volver» de Ajustes, por si el teléfono no avisa del gesto ---
 

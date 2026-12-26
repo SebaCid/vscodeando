@@ -116,8 +116,8 @@ function abrirMenuFecha(b, t) {
   $('otra-fecha').value = t.fecha;
   vestirFecha($('otra-fecha'));
   $('quitar-fecha').hidden = !t.fecha;
-  ubicarMenu($('menu-fecha'), b);
   $('menu-fecha').showPopover();
+  anclar($('menu-fecha'), junto(b));
   $('menu-fecha').querySelector('button').focus();
 }
 

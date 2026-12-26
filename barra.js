@@ -116,8 +116,8 @@ function barraEnCurso() {
 }
 
 function cerrarBarra() {
-  if (menuBarra.hidden) return;
-  menuBarra.hidden = true;
+  if (!estaAbierto(menuBarra)) return;
+  menuBarra.hidePopover();
   campo.removeAttribute('aria-activedescendant');
 }
 
@@ -165,8 +165,7 @@ function mostrarBarra() {
   menuBarra.replaceChildren(...filas);
   menuBarra.classList.toggle('fechas', m.signo === '@');
   menuBarra.ariaLabel = m.signo === '@' ? 'Fechas para insertar' : 'Opciones para insertar';
-  menuBarra.hidden = false;
-  ubicarBarra(m.desde);
+  abrirAlEscribir(menuBarra, m.signo === '@' ? 300 : 220);
   marcarOpcion(0);
 }
 
@@ -179,44 +178,13 @@ function usarOpcion(accion) {
   accion();
 }
 
-// Dónde se ve un carácter del texto: se mide en una copia con el mismo aspecto.
-function lugarEnTexto(pos) {
-  const estilo = getComputedStyle(campo);
-  const copia = crear('div', { ariaHidden: 'true' });
-  for (const p of ['font', 'letterSpacing', 'lineHeight', 'padding', 'border', 'boxSizing', 'tabSize']) copia.style[p] = estilo[p];
-  Object.assign(copia.style, {
-    position: 'absolute', visibility: 'hidden', whiteSpace: 'pre-wrap', overflowWrap: 'break-word',
-    left: `${campo.offsetLeft}px`, top: `${campo.offsetTop}px`, width: `${campo.offsetWidth}px`,
-  });
-  const marca = crear('span', { textContent: '/' });
-  copia.append(campo.value.slice(0, pos), marca);
-  campo.after(copia);
-  const r = marca.getBoundingClientRect();
-  copia.remove();
-  return r;
-}
-
-// Junto al signo. En pantallas táctiles, arriba si cabe: abajo está el teclado.
-function ubicarBarra(pos) {
-  const r = lugarEnTexto(pos);
-  const marco = menuBarra.offsetParent.getBoundingClientRect();
-  const vista = window.visualViewport;
-  const arriba = r.top - (vista?.offsetTop ?? 0) - 14;
-  const abajo = (vista ? vista.offsetTop + vista.height : innerHeight) - r.bottom - 14;
-  const sube = matchMedia('(pointer: coarse)').matches ? arriba >= 180 || arriba > abajo : abajo < 240 && arriba > abajo;
-  menuBarra.style.maxHeight = `${Math.max(132, Math.min(340, sube ? arriba : abajo))}px`;
-  menuBarra.style.top = sube ? 'auto' : `${r.bottom - marco.top + 6}px`;
-  menuBarra.style.bottom = sube ? `${marco.bottom - r.top + 6}px` : 'auto';
-  menuBarra.style.left = `${Math.max(0, Math.min(r.left - marco.left, marco.width - menuBarra.offsetWidth))}px`;
-}
-
 menuBarra.onpointerdown = (e) => e.preventDefault(); // conserva el cursor y el teclado del teléfono
 menuBarra.onmousedown = (e) => e.preventDefault();
 campo.addEventListener('input', mostrarBarra);
 campo.addEventListener('click', cerrarBarra);
 campo.addEventListener('blur', cerrarBarra);
 campo.addEventListener('keydown', (e) => {
-  if (menuBarra.hidden || e.isComposing) return;
+  if (!estaAbierto(menuBarra) || e.isComposing) return;
   if (['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(e.key)) return cerrarBarra();
   const accion = {
     ArrowDown: () => marcarOpcion(marcada + 1),
@@ -232,7 +200,7 @@ campo.addEventListener('keydown', (e) => {
 });
 // Algunos teclados de teléfono no avisan la tecla Enter, solo el salto de línea.
 campo.addEventListener('beforeinput', (e) => {
-  if (menuBarra.hidden || e.inputType !== 'insertLineBreak') return;
+  if (!estaAbierto(menuBarra) || e.inputType !== 'insertLineBreak') return;
   e.preventDefault();
   e.stopImmediatePropagation();
   opcionesBarra()[marcada].click();
