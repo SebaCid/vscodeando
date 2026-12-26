@@ -7,7 +7,7 @@ App web para tomar notas, enlazarlas, organizar tareas y llevar bases de datos. 
 - **Leer y editar:** un botón alterna entre ambas vistas (Ctrl+E o ⌘E). Los cambios se guardan solos.
 - **Hoy:** tareas atrasadas y de hoy, con tarea rápida y cambio de fecha. Cada carpeta muestra además sus tareas pendientes.
 - **Buscador:** no distingue tildes ni mayúsculas.
-- **Ajustes:** formato de fecha (día/mes/año, mes/día/año, año-mes-día y otros), copia de seguridad, papelera de 30 días, áreas archivadas e instalación.
+- **Ajustes:** apariencia (forma de las esquinas), formato de fecha (día/mes/año, mes/día/año, año-mes-día y otros), copia de seguridad, papelera de 30 días, áreas archivadas e instalación.
 
 ## Cómo se escribe
 

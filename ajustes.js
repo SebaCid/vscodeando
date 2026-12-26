@@ -1,6 +1,6 @@
 'use strict';
 
-// Pantalla Ajustes: formato de fecha, copia de seguridad, papelera, áreas archivadas e instalación.
+// Pantalla Ajustes: apariencia, formato de fecha, copia de seguridad, papelera, áreas archivadas e instalación.
 
 const CLAVE_COPIA = 'segundo-cerebro-copia';
 const DIAS_AVISO = 7;
@@ -75,6 +75,22 @@ function pintarAvisoCopia() {
   $('aviso-copia-texto').textContent = copia.ultima
     ? `Tu última copia de seguridad es del ${fecha(copia.ultima)}.` : 'Aún no tienes una copia de seguridad de tus notas.';
 }
+
+// --- Apariencia ---
+
+$('apariencias').replaceChildren(...Object.entries(APARIENCIAS).map(([id, nombre]) => {
+  const muestra = crear('span', { className: 'forma-muestra', ariaHidden: 'true' });
+  muestra.dataset.apariencia = id;
+  return crear('label', { className: 'forma' },
+    crear('input', { type: 'radio', name: 'apariencia', value: id, checked: id === apariencia }), muestra, nombre);
+}));
+$('apariencias').onchange = (e) => {
+  apariencia = e.target.value;
+  document.documentElement.dataset.apariencia = apariencia;
+  try {
+    localStorage.setItem(CLAVE_APARIENCIA, apariencia);
+  } catch { /* sin espacio: vale hasta cerrar la app */ }
+};
 
 // --- Formato de fecha ---
 
