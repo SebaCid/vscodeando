@@ -76,21 +76,86 @@ function pintarAvisoCopia() {
     ? `Tu última copia de seguridad es del ${fecha(copia.ultima)}.` : 'Aún no tienes una copia de seguridad de tus notas.';
 }
 
-// --- Apariencia ---
+// --- Apariencia (apariencia.js) ---
 
-$('apariencias').replaceChildren(...Object.entries(APARIENCIAS).map(([id, nombre]) => {
-  const muestra = crear('span', { className: 'forma-muestra', ariaHidden: 'true' });
-  muestra.dataset.apariencia = id;
-  return crear('label', { className: 'forma' },
-    crear('input', { type: 'radio', name: 'apariencia', value: id, checked: id === apariencia }), muestra, nombre);
-}));
-$('apariencias').onchange = (e) => {
-  apariencia = e.target.value;
-  document.documentElement.dataset.apariencia = apariencia;
-  try {
-    localStorage.setItem(CLAVE_APARIENCIA, apariencia);
-  } catch { /* sin espacio: vale hasta cerrar la app */ }
+function opcionesDe(campo, nombres, conMuestra) {
+  return Object.entries(nombres).map(([id, nombre]) => {
+    const radio = crear('input', { type: 'radio', name: campo, value: id, onchange: () => { cambiarApariencia({ [campo]: id }); pintarApariencia(); } });
+    if (!conMuestra) return crear('label', {}, radio, nombre);
+    const muestra = crear('span', { className: 'forma-muestra', ariaHidden: 'true' }, crear('span', { className: 'm-boton' }));
+    muestra.dataset[conMuestra] = id;
+    return crear('label', { className: 'forma' }, radio, muestra, nombre);
+  });
+}
+$('modos').replaceChildren(...opcionesDe('modo', MODOS));
+$('estilos').replaceChildren(...opcionesDe('estilo', ESTILOS, 'estilo'));
+$('formas').replaceChildren(...opcionesDe('forma', FORMAS, 'apariencia'));
+
+const nombreColor = (c) => (!c ? 'Original' : FLUORESCENTES[c] ? `${FLUORESCENTES[c]} fluorescente` : OTROS_COLORES[c] ?? c);
+
+function pintarApariencia() {
+  const { modo, estilo, forma, color, titulos } = apariencia;
+  for (const [campo, valor] of Object.entries({ modo, estilo, forma })) {
+    document.querySelector(`#seccion-apariencia [name="${campo}"][value="${valor}"]`).checked = true;
+  }
+  $('estilo-actual').textContent = ESTILOS[estilo];
+  $('forma-actual').textContent = FORMAS[forma];
+  const cuantos = Object.keys(titulos).length;
+  $('titulos-actual').textContent = cuantos ? `${cuantos} de 6 cambiados` : 'originales';
+
+  const circulo = (c) => {
+    const i = crear('i');
+    i.style.background = c || 'var(--marca-fondo)';
+    return i;
+  };
+  $('color-principal').replaceChildren(crear('span', { textContent: 'Color principal' }),
+    crear('span', { className: 'suave', textContent: nombreColor(color) }), circulo(color));
+  repintar($('titulos-colores'), ...[1, 2, 3, 4, 5, 6].map((n) => {
+    const c = titulos[n];
+    const muestra = crear('span', { textContent: `Título ${n}` });
+    muestra.style.color = c ?? '';
+    const cuesta = c && Colores.contraste(c, FONDOS[temaActual()][1]) < 3;
+    const b = boton('', () => elegirColor(`Color del título ${n}`, c, (nuevo) => {
+      const { [n]: _quitado, ...resto } = apariencia.titulos;
+      cambiarApariencia({ titulos: nuevo ? { ...resto, [n]: nuevo } : resto });
+    }), { clase: 'elige-color', clave: `titulo${n}` });
+    const i = circulo(c);
+    if (!c) i.style.background = n === 6 ? 'var(--suave)' : 'var(--tinta)';
+    b.append(muestra, crear('span', { className: 'suave', textContent: cuesta ? `${nombreColor(c)}. Cuesta leerlo en modo ${temaActual()}` : nombreColor(c) }), i);
+    return b;
+  }));
+}
+$('color-principal').onclick = () => elegirColor('Color principal', apariencia.color, (color) => cambiarApariencia({ color }));
+$('apariencia-original').onclick = () => {
+  const antes = apariencia;
+  cambiarApariencia(ORIGINAL);
+  pintarApariencia();
+  avisar('Volviste a la apariencia original.', 'Deshacer', () => { cambiarApariencia(antes); pintarApariencia(); });
 };
+
+let alElegirColor = null;
+function elegirColor(titulo, actual, alElegir) {
+  alElegirColor = alElegir;
+  $('color-titulo').textContent = titulo;
+  for (const [id, colores] of [['color-fluorescentes', FLUORESCENTES], ['color-otros', OTROS_COLORES]]) {
+    $(id).replaceChildren(...Object.entries(colores).map(([c, nombre]) => {
+      const b = boton(nombre, () => usarColor(c), { clase: 'muestra-color' });
+      b.style.setProperty('--c', c);
+      b.setAttribute('aria-pressed', c === actual);
+      return b;
+    }));
+  }
+  $('color-otro').value = actual ?? '#1f4b5c';
+  $('dialogo-color').showModal();
+}
+function usarColor(c) {
+  $('dialogo-color').close();
+  alElegirColor(c);
+  pintarApariencia();
+}
+$('color-otro').onchange = () => usarColor($('color-otro').value);
+$('color-original').onclick = () => usarColor(null);
+$('color-cancelar').onclick = () => $('dialogo-color').close();
 
 // --- Formato de fecha ---
 
@@ -115,6 +180,7 @@ function recuperarLote(id) {
 
 function pintarAjustes() {
   pintarVolver();
+  pintarApariencia();
   const hoy = new Date();
   $('formato-fecha').replaceChildren(...Object.entries(Fechas.FORMATOS).map(([v, orden]) =>
     crear('option', { value: v, textContent: `${Fechas.mostrar(hoy, v)} (${orden})` })));

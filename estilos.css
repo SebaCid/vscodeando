@@ -1,14 +1,12 @@
 :root {
   --fondo: #eef2f3; --papel: #fff; --tinta: #16272e; --suave: #53666e;
-  --linea: #cfd9dc; --marca: #1f4b5c; --sobre-marca: #fff; --peligro: #a32a20;
+  --linea: #cfd9dc; --marca: #1f4b5c; --marca-fondo: #1f4b5c; --sobre-marca: #fff; --peligro: #a32a20;
   --l: 40%; /* luminosidad del color de cada área */
 }
-@media (prefers-color-scheme: dark) {
-  :root {
-    --fondo: #10191d; --papel: #1a262b; --tinta: #e6eef0; --suave: #9fb1b8;
-    --linea: #32434a; --marca: #9fd0e0; --sobre-marca: #10252d; --peligro: #ff9d92;
-    --l: 72%;
-  }
+[data-tema="oscuro"] {
+  --fondo: #10191d; --papel: #1a262b; --tinta: #e6eef0; --suave: #9fb1b8;
+  --linea: #32434a; --marca: #9fd0e0; --marca-fondo: #9fd0e0; --sobre-marca: #10252d; --peligro: #ff9d92;
+  --l: 72%;
 }
 [data-color="0"] { --area: hsl(200 60% var(--l)); }
 [data-color="1"] { --area: hsl(262 45% var(--l)); }
@@ -25,13 +23,11 @@
 [data-tono="4"] { --tono: #ee7fac; } [data-tono="5"] { --tono: #008a17; --sobre-tono: #fff; }
 [data-tono="6"] { --tono: #6a4ce2; --sobre-tono: #fff; } [data-tono="7"] { --tono: #ec4647; }
 :root { --serie: #257de0; }
-@media (prefers-color-scheme: dark) {
-  [data-tono="0"] { --tono: #338ced; } [data-tono="1"] { --tono: #e76624; }
-  [data-tono="2"] { --tono: #00a888; } [data-tono="3"] { --tono: #d28e05; }
-  [data-tono="4"] { --tono: #e24d8b; } [data-tono="5"] { --tono: #0aac23; --sobre-tono: #191919; }
-  [data-tono="6"] { --tono: #9887ef; --sobre-tono: #191919; } [data-tono="7"] { --tono: #eb6263; }
-  :root { --serie: #338ced; }
-}
+[data-tema="oscuro"] [data-tono="0"] { --tono: #338ced; } [data-tema="oscuro"] [data-tono="1"] { --tono: #e76624; }
+[data-tema="oscuro"] [data-tono="2"] { --tono: #00a888; } [data-tema="oscuro"] [data-tono="3"] { --tono: #d28e05; }
+[data-tema="oscuro"] [data-tono="4"] { --tono: #e24d8b; } [data-tema="oscuro"] [data-tono="5"] { --tono: #0aac23; --sobre-tono: #191919; }
+[data-tema="oscuro"] [data-tono="6"] { --tono: #9887ef; --sobre-tono: #191919; } [data-tema="oscuro"] [data-tono="7"] { --tono: #eb6263; }
+[data-tema="oscuro"] { --serie: #338ced; }
 
 /* Apariencia elegida en Ajustes: forma de las esquinas de controles, paneles y
    detalles. --esquina solo cambia donde el navegador admite corner-shape. */
@@ -68,7 +64,7 @@ input, select, textarea {
 textarea, .nota, #lista-vuelta button { border-radius: var(--r-panel); }
 ::placeholder { color: var(--suave); opacity: 1; }
 :focus-visible { outline: 3px solid var(--marca); outline-offset: 2px; }
-.principal { background: var(--marca); border-color: var(--marca); color: var(--sobre-marca); font-weight: 600; }
+.principal { background: var(--marca-fondo); border-color: var(--marca-fondo); color: var(--sobre-marca); font-weight: 600; }
 .peligro, .error { color: var(--peligro); }
 .punto { flex: none; width: 10px; height: 10px; border-radius: var(--r-detalle); background: var(--area, var(--suave)); }
 
@@ -129,8 +125,34 @@ body:not(.sin-menu) #nuevo-barra { display: none; } /* basta con el del menú */
 .forma:has(:focus-visible) { outline: 3px solid var(--marca); outline-offset: 4px; }
 .forma input { position: absolute; opacity: 0; width: 1px; min-height: 0; height: 1px; padding: 0; }
 .forma-muestra { display: grid; justify-items: start; gap: 8px; padding: 12px; border: 1px solid var(--suave); border-radius: var(--r-panel); background: var(--fondo); }
-.forma-muestra::before { content: ""; width: 70%; height: 6px; background: var(--linea); }
-.forma-muestra::after { content: ""; width: 56px; height: 24px; border-radius: var(--r-control); background: var(--marca); }
+.forma-muestra::before { content: ""; width: 70%; height: 6px; background: var(--suave); opacity: .5; }
+.m-boton { width: 56px; height: 24px; border: 1px solid var(--marca-fondo); border-radius: var(--r-control); background: var(--marca-fondo); }
+#seccion-apariencia fieldset { margin: 0 0 12px; padding: 0; border: 0; }
+#modos { display: grid; grid-template-columns: 1fr 1fr 1.6fr; border-radius: var(--r-control); }
+#modos label { display: grid; align-items: center; min-height: 44px; padding: 4px 8px; border: 1px solid var(--linea); background: var(--papel); font-weight: 400; text-align: center; cursor: pointer; }
+#modos label + label { border-left: 0; }
+#modos label:has(:checked) { background: var(--marca-fondo); color: var(--sobre-marca); font-weight: 600; }
+#modos label:has(:focus-visible) { outline: 3px solid var(--marca); outline-offset: 2px; }
+#modos input { position: absolute; opacity: 0; width: 1px; min-height: 0; height: 1px; padding: 0; }
+#seccion-apariencia h4 { margin: 0 0 6px; font-size: 1rem; }
+#seccion-apariencia details { border-top: 1px solid var(--linea); }
+#seccion-apariencia summary { padding: 12px 0; }
+#seccion-apariencia summary span { color: var(--suave); font-weight: 400; }
+#seccion-apariencia details > :last-child { margin-bottom: 16px; }
+#titulos-colores { display: grid; gap: 8px; }
+.elige-color { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 48px; text-align: left; }
+.elige-color > :first-child { flex: none; margin-right: auto; font-weight: 700; }
+.elige-color .suave { font-size: .875rem; line-height: 1.3; text-align: right; }
+.elige-color i { flex: none; width: 24px; height: 24px; border: 1px solid var(--suave); border-radius: 50%; corner-shape: round; }
+#color-principal { margin-bottom: 16px; }
+#dialogo-color { width: min(400px, calc(100vw - 24px)); }
+#dialogo-color h3 { margin: 16px 0 8px; font-size: .9375rem; }
+.muestras { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px 4px; }
+.muestra-color { display: grid; justify-items: center; gap: 4px; padding: 6px 2px; border-color: transparent; background: none; font-size: .8125rem; line-height: 1.2; }
+.muestra-color::before { content: ""; width: 34px; height: 34px; border: 1px solid var(--suave); border-radius: 50%; corner-shape: round; background: var(--c); }
+.muestra-color[aria-pressed="true"] { border-color: var(--marca); font-weight: 600; }
+#dialogo-color label { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 16px 0; }
+#color-otro { width: 72px; padding: 4px; }
 #campo-formato-fecha { max-width: 440px; margin-bottom: 8px; }
 .campo-fecha { position: relative; display: grid; min-width: 0; }
 .campo-fecha[data-fecha] input { color: transparent; }
@@ -323,7 +345,7 @@ summary { cursor: pointer; }
 .dia.fuera { background: var(--fondo); }
 .dia > button:first-child { min-width: 30px; min-height: 30px; padding: 0 6px; border-color: transparent; background: none; color: var(--suave); font-size: .875rem; }
 .dia > button:first-child:hover { border-color: var(--suave); }
-.dia.hoy > button:first-child { background: var(--marca); color: var(--sobre-marca); font-weight: 600; }
+.dia.hoy > button:first-child { background: var(--marca-fondo); color: var(--sobre-marca); font-weight: 600; }
 .dia :focus-visible { outline-offset: -2px; }
 .dia .entrada-titulo { display: block; width: 100%; margin-top: 2px; padding: 3px 6px; border-left: 4px solid var(--tono, var(--suave)); border-radius: var(--r-detalle); background: var(--fondo); font-size: .8125rem; font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .vista-calendario section { margin-top: 24px; }
@@ -387,7 +409,7 @@ figure details :is(th, td) { padding: 4px 20px 4px 0; font-weight: 400; text-ali
 sub, sup { font-size: .75em; line-height: 0; }
 #sugerencias { margin-top: 4px; border: 1px solid var(--suave); border-radius: var(--r-control); overflow: hidden; }
 #sugerencias li { min-height: 44px; padding: 10px 12px; cursor: pointer; overflow-wrap: anywhere; }
-#sugerencias li[aria-selected="true"] { background: var(--marca); color: var(--sobre-marca); }
+#sugerencias li[aria-selected="true"] { background: var(--marca-fondo); color: var(--sobre-marca); }
 
 #lector { max-width: 820px; margin: 0 auto; padding: 0 32px 32px; border: 1px solid var(--linea); border-radius: var(--r-panel); background: var(--papel); }
 #lector > header {
@@ -412,7 +434,12 @@ sub, sup { font-size: .75em; line-height: 0; }
 .markdown h3 { font-size: 1.18rem; }
 .markdown h4 { font-size: 1.06rem; }
 .markdown h5 { font-size: .95rem; }
-.markdown h6 { font-size: .875rem; color: var(--suave); }
+.markdown h6 { font-size: .875rem; color: var(--titulo-6, var(--suave)); }
+.markdown h1 { color: var(--titulo-1, inherit); }
+.markdown h2 { color: var(--titulo-2, inherit); }
+.markdown h3 { color: var(--titulo-3, inherit); }
+.markdown h4 { color: var(--titulo-4, inherit); }
+.markdown h5 { color: var(--titulo-5, inherit); }
 .markdown ul, .markdown ol { padding-left: 26px; }
 .markdown ul { list-style: disc; }
 .markdown li > p { margin: 0; }
@@ -485,6 +512,7 @@ sub, sup { font-size: .75em; line-height: 0; }
   .editando .ayudas { top: 0; }
   /* Los formatos de texto van en su propia fila, todos a la vista */
   #formato { display: grid; grid-template-columns: repeat(5, max-content); }
+  html:not([data-estilo="plano"]) .letras { width: calc(100vw - 50px); }
   .letras { grid-row: 1; grid-column: 1 / -1; position: sticky; left: 4px; width: calc(100vw - 40px); }
   #formato .letras button { flex: 1; min-width: 0; padding: 0; }
   .editando #nuevo-barra { display: none; }
@@ -494,3 +522,55 @@ sub, sup { font-size: .75em; line-height: 0; }
   #lector > header select { font-size: 1rem; }
   #lector > header button { padding: 0 12px; }
 }
+
+/* Estilos elegidos en Ajustes. Los botones sin fondo quedan igual en todos. */
+html:not([data-estilo="plano"]) #formato { padding: 4px 10px 12px 6px; }
+
+html[data-estilo="3d"] button:not(:where(.rama button, .menu-flotante button, .nota, #ir-ajustes, #alternar-menu, #vistas button, #mover-destinos button, #lista-vuelta button, #calendario-dias button:not(.principal), .dia button, .columna header button, .entrada-titulo, .como-enlace, .tarea-texto, .cuando, .discreto, #aviso button, .muestra-color)), html[data-estilo="3d"] #nuevo-barra, .forma-muestra[data-estilo="3d"] .m-boton {
+  --canto: color-mix(in srgb, var(--papel) 62%, var(--tinta));
+  border-color: var(--canto); background-image: linear-gradient(rgb(255 255 255 / .35), rgb(255 255 255 / 0) 50%, rgb(0 0 0 / .1));
+  box-shadow: 0 4px 0 var(--canto), 0 7px 10px rgb(0 0 0 / .28);
+}
+html[data-estilo="3d"] #nuevo-barra, html[data-estilo="3d"] button.principal, .forma-muestra[data-estilo="3d"] .m-boton { --canto: color-mix(in srgb, var(--marca-fondo) 60%, #000); }
+html[data-estilo="3d"] button:not(:where(.rama button, .menu-flotante button, .nota, #ir-ajustes, #alternar-menu, #vistas button, #mover-destinos button, #lista-vuelta button, #calendario-dias button:not(.principal), .dia button, .columna header button, .entrada-titulo, .como-enlace, .tarea-texto, .cuando, .discreto, #aviso button, .muestra-color)):active, html[data-estilo="3d"] #nuevo-barra:active { transform: translateY(4px); box-shadow: 0 0 0 var(--canto), 0 1px 3px rgb(0 0 0 / .3); }
+html[data-estilo="3d"] :where(.nota, .tarjeta, figure, #lector, dialog, .menu-flotante, .columna, #aviso-copia, .desplaza, #lista-vuelta button), .forma-muestra[data-estilo="3d"] { box-shadow: 0 3px 0 var(--linea), 0 10px 20px rgb(0 0 0 / .16); }
+html[data-estilo="3d"] :where(input:not([type=checkbox], [type=radio], [type=color]), textarea, select) { box-shadow: inset 0 3px 5px rgb(0 0 0 / .16); }
+
+[data-estilo="relieve"] { --luz: #fff; --sombra: rgb(20 45 55 / .24); }
+[data-tema="oscuro"][data-estilo="relieve"], [data-tema="oscuro"] [data-estilo="relieve"] { --luz: rgb(255 255 255 / .08); --sombra: rgb(0 0 0 / .55); }
+html[data-estilo="relieve"] button:not(:where(.rama button, .menu-flotante button, .nota, #ir-ajustes, #alternar-menu, #vistas button, #mover-destinos button, #lista-vuelta button, #calendario-dias button:not(.principal), .dia button, .columna header button, .entrada-titulo, .como-enlace, .tarea-texto, .cuando, .discreto, #aviso button, .muestra-color)), html[data-estilo="relieve"] #nuevo-barra, .forma-muestra[data-estilo="relieve"] .m-boton { border-color: transparent; box-shadow: 4px 4px 9px var(--sombra), -4px -4px 9px var(--luz); }
+html[data-estilo="relieve"] button:not(:where(.rama button, .menu-flotante button, .nota, #ir-ajustes, #alternar-menu, #vistas button, #mover-destinos button, #lista-vuelta button, #calendario-dias button:not(.principal), .dia button, .columna header button, .entrada-titulo, .como-enlace, .tarea-texto, .cuando, .discreto, #aviso button, .muestra-color)):active, html[data-estilo="relieve"] #nuevo-barra:active { box-shadow: inset 3px 3px 7px rgb(0 0 0 / .3); }
+html[data-estilo="relieve"] button:not(:where(.rama button, .menu-flotante button, .nota, #ir-ajustes, #alternar-menu, #vistas button, #mover-destinos button, #lista-vuelta button, #calendario-dias button:not(.principal), .dia button, .columna header button, .entrada-titulo, .como-enlace, .tarea-texto, .cuando, .discreto, #aviso button, .muestra-color), .principal) { background-color: var(--fondo); }
+html[data-estilo="relieve"] :where(.nota, .tarjeta, figure, #lector, dialog, .menu-flotante, .columna, #aviso-copia, .desplaza, #lista-vuelta button), .forma-muestra[data-estilo="relieve"] { border-color: transparent; background-color: var(--fondo); box-shadow: 6px 6px 14px var(--sombra), -6px -6px 14px var(--luz); }
+html[data-estilo="relieve"] :where(dialog, .menu-flotante) { box-shadow: 0 8px 28px rgb(8 20 26 / .35); }
+html[data-estilo="relieve"] :where(input:not([type=checkbox], [type=radio], [type=color]), textarea, select) { background-color: var(--fondo); box-shadow: inset 3px 3px 6px var(--sombra), inset -3px -3px 6px var(--luz); }
+
+html[data-estilo="cristal"] body::before { content: ""; position: fixed; inset: 0; z-index: -1; }
+html[data-estilo="cristal"] body::before, .forma-muestra[data-estilo="cristal"] {
+  background: radial-gradient(circle at 15% 25%, color-mix(in srgb, var(--marca-fondo) 45%, transparent), transparent 55%),
+    radial-gradient(circle at 90% 75%, color-mix(in srgb, var(--serie) 40%, transparent), transparent 55%), var(--fondo);
+}
+html[data-estilo="cristal"] button:not(:where(.rama button, .menu-flotante button, .nota, #ir-ajustes, #alternar-menu, #vistas button, #mover-destinos button, #lista-vuelta button, #calendario-dias button:not(.principal), .dia button, .columna header button, .entrada-titulo, .como-enlace, .tarea-texto, .cuando, .discreto, #aviso button, .muestra-color)), html[data-estilo="cristal"] #nuevo-barra, .forma-muestra[data-estilo="cristal"] .m-boton { border-color: rgb(255 255 255 / .4); box-shadow: inset 0 1px 0 rgb(255 255 255 / .5), 0 4px 12px rgb(8 20 26 / .16); }
+html[data-estilo="cristal"] button:not(:where(.rama button, .menu-flotante button, .nota, #ir-ajustes, #alternar-menu, #vistas button, #mover-destinos button, #lista-vuelta button, #calendario-dias button:not(.principal), .dia button, .columna header button, .entrada-titulo, .como-enlace, .tarea-texto, .cuando, .discreto, #aviso button, .muestra-color), .principal), html[data-estilo="cristal"] :where(.nota, .tarjeta, figure, .columna, #aviso-copia, .desplaza, #lista-vuelta button) { background-color: color-mix(in srgb, var(--papel) 58%, transparent); }
+html[data-estilo="cristal"] :where(.nota, .tarjeta, figure, #lector, dialog, .menu-flotante, .columna, #aviso-copia, .desplaza, #lista-vuelta button), .forma-muestra[data-estilo="cristal"] { border-color: rgb(255 255 255 / .4); box-shadow: inset 0 1px 0 rgb(255 255 255 / .4), 0 8px 22px rgb(8 20 26 / .14); }
+html[data-estilo="cristal"] :where(dialog, .menu-flotante) { background-color: color-mix(in srgb, var(--papel) 82%, transparent); backdrop-filter: blur(16px); }
+
+html[data-estilo="contorno"] button:not(:where(.rama button, .menu-flotante button, .nota, #ir-ajustes, #alternar-menu, #vistas button, #mover-destinos button, #lista-vuelta button, #calendario-dias button:not(.principal), .dia button, .columna header button, .entrada-titulo, .como-enlace, .tarea-texto, .cuando, .discreto, #aviso button, .muestra-color)), html[data-estilo="contorno"] #nuevo-barra, .forma-muestra[data-estilo="contorno"] .m-boton { border: 2px solid var(--suave); background: none; }
+html[data-estilo="contorno"] button.principal, .forma-muestra[data-estilo="contorno"] .m-boton { border-color: var(--marca); background: none; color: var(--marca); }
+html[data-estilo="contorno"] button.abrir-nuevo { background: var(--papel); }
+html[data-estilo="contorno"] :where(.nota, .tarjeta, figure, #lector, dialog, .menu-flotante, .columna, #aviso-copia, .desplaza, #lista-vuelta button), .forma-muestra[data-estilo="contorno"] { border-width: 2px; }
+html[data-estilo="contorno"] :where(.nota, .tarjeta, figure, .columna, #aviso-copia, .desplaza, #lista-vuelta button) { background-color: transparent; }
+
+html[data-estilo="comic"], .forma-muestra[data-estilo="comic"] { --linea: var(--tinta); }
+html[data-estilo="comic"] button:not(:where(.rama button, .menu-flotante button, .nota, #ir-ajustes, #alternar-menu, #vistas button, #mover-destinos button, #lista-vuelta button, #calendario-dias button:not(.principal), .dia button, .columna header button, .entrada-titulo, .como-enlace, .tarea-texto, .cuando, .discreto, #aviso button, .muestra-color)), html[data-estilo="comic"] #nuevo-barra, .forma-muestra[data-estilo="comic"] .m-boton { border: 2px solid var(--tinta); box-shadow: 3px 3px 0 var(--tinta); font-weight: 600; }
+html[data-estilo="comic"] button:not(:where(.rama button, .menu-flotante button, .nota, #ir-ajustes, #alternar-menu, #vistas button, #mover-destinos button, #lista-vuelta button, #calendario-dias button:not(.principal), .dia button, .columna header button, .entrada-titulo, .como-enlace, .tarea-texto, .cuando, .discreto, #aviso button, .muestra-color)):active, html[data-estilo="comic"] #nuevo-barra:active { transform: translate(3px, 3px); box-shadow: none; }
+html[data-estilo="comic"] :where(.nota, .tarjeta, figure, #lector, dialog, .menu-flotante, .columna, #aviso-copia, .desplaza, #lista-vuelta button), .forma-muestra[data-estilo="comic"] { border: 2px solid var(--tinta); box-shadow: 4px 4px 0 var(--tinta); }
+html[data-estilo="comic"] :where(input:not([type=checkbox], [type=radio], [type=color]), textarea, select) { border: 2px solid var(--tinta); }
+
+html[data-estilo="neon"] button:not(:where(.rama button, .menu-flotante button, .nota, #ir-ajustes, #alternar-menu, #vistas button, #mover-destinos button, #lista-vuelta button, #calendario-dias button:not(.principal), .dia button, .columna header button, .entrada-titulo, .como-enlace, .tarea-texto, .cuando, .discreto, #aviso button, .muestra-color)), html[data-estilo="neon"] #nuevo-barra, .forma-muestra[data-estilo="neon"] .m-boton {
+  border-color: var(--marca);
+  box-shadow: 0 0 10px color-mix(in srgb, var(--marca-fondo) 65%, transparent), inset 0 0 6px color-mix(in srgb, var(--marca-fondo) 25%, transparent);
+}
+html[data-estilo="neon"] button:not(:where(.rama button, .menu-flotante button, .nota, #ir-ajustes, #alternar-menu, #vistas button, #mover-destinos button, #lista-vuelta button, #calendario-dias button:not(.principal), .dia button, .columna header button, .entrada-titulo, .como-enlace, .tarea-texto, .cuando, .discreto, #aviso button, .muestra-color), .principal, .peligro) { color: var(--marca); }
+html[data-estilo="neon"] :where(.nota, .tarjeta, figure, #lector, dialog, .menu-flotante, .columna, #aviso-copia, .desplaza, #lista-vuelta button), .forma-muestra[data-estilo="neon"] { border-color: var(--marca); box-shadow: 0 0 14px color-mix(in srgb, var(--marca-fondo) 38%, transparent); }
+html[data-estilo="neon"] :where(input:not([type=checkbox], [type=radio], [type=color]), textarea, select) { border-color: var(--marca); }

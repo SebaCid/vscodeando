@@ -72,21 +72,6 @@ function tirar(idError, fn, mensaje) {
   return true;
 }
 
-// --- Apariencia, elegida en Ajustes: los estilos están en estilos.css ---
-
-const CLAVE_APARIENCIA = 'segundo-cerebro-apariencia';
-const APARIENCIAS = {
-  suave: 'Suave', redondeado: 'Redondeado', capsula: 'Cápsula', redondas: 'Puntas redondas',
-  cuadrado: 'Cuadrado', afiladas: 'Puntas afiladas', biselado: 'Biselado', hoja: 'Hoja',
-};
-if (!CSS.supports('corner-shape', 'bevel')) delete APARIENCIAS.biselado;
-let apariencia = 'suave';
-try {
-  const elegida = localStorage.getItem(CLAVE_APARIENCIA);
-  if (elegida in APARIENCIAS) apariencia = elegida;
-} catch { /* se usa la de siempre */ }
-document.documentElement.dataset.apariencia = apariencia;
-
 // --- Formato de fecha, elegido en Ajustes ---
 
 const CLAVE_FECHA = 'segundo-cerebro-fecha';

@@ -10,6 +10,8 @@
   <link rel="icon" href="img/favicon.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="img/apple-touch-icon.png">
   <link rel="stylesheet" href="estilos.css">
+  <script src="colores.js"></script>
+  <script src="apariencia.js"></script>
 </head>
 <body>
   <header class="barra">
@@ -120,10 +122,25 @@
       <div id="zona-ajustes" hidden>
         <div class="con-volver"><button id="ajustes-volver" type="button">←</button><h2>Ajustes</h2></div>
         <p id="ajustes-error" class="error" role="alert" hidden></p>
-        <section>
-          <h3 id="titulo-apariencia">Apariencia</h3>
-          <p class="suave">La forma de los botones, las tarjetas y las ventanas.</p>
-          <fieldset id="apariencias" class="formas" aria-labelledby="titulo-apariencia"></fieldset>
+        <section id="seccion-apariencia">
+          <h3>Apariencia</h3>
+          <h4 id="titulo-modo">Modo</h4>
+          <fieldset id="modos" aria-labelledby="titulo-modo"></fieldset>
+          <button id="color-principal" class="elige-color" type="button"></button>
+          <details>
+            <summary>Estilo: <span id="estilo-actual"></span></summary>
+            <fieldset id="estilos" class="formas" aria-label="Estilo"></fieldset>
+          </details>
+          <details>
+            <summary>Forma: <span id="forma-actual"></span></summary>
+            <fieldset id="formas" class="formas" aria-label="Forma"></fieldset>
+          </details>
+          <details>
+            <summary>Colores de los títulos: <span id="titulos-actual"></span></summary>
+            <p class="suave">Se ven al leer una nota. Un título lleva de uno a seis # al comienzo.</p>
+            <div id="titulos-colores"></div>
+          </details>
+          <button id="apariencia-original" type="button">Volver a la apariencia original</button>
         </section>
         <section>
           <h3>Formato de fecha</h3>
@@ -228,6 +245,19 @@
     <div class="acciones">
       <button id="calendario-hoy" type="button">Hoy</button>
       <button id="calendario-cancelar" type="button">Cancelar</button>
+    </div>
+  </dialog>
+
+  <dialog id="dialogo-color" aria-labelledby="color-titulo">
+    <h2 id="color-titulo"></h2>
+    <h3>Fluorescentes</h3>
+    <div id="color-fluorescentes" class="muestras"></div>
+    <h3>Otros</h3>
+    <div id="color-otros" class="muestras"></div>
+    <label>Elegir otro color <input id="color-otro" type="color"></label>
+    <div class="acciones">
+      <button id="color-original" type="button">Color original</button>
+      <button id="color-cancelar" type="button">Cancelar</button>
     </div>
   </dialog>
 

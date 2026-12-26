@@ -7,7 +7,7 @@ App web para tomar notas, enlazarlas, organizar tareas y llevar bases de datos. 
 - **Leer y editar:** un botón alterna entre ambas vistas (Ctrl+E o ⌘E). Los cambios se guardan solos.
 - **Hoy:** tareas atrasadas y de hoy, con tarea rápida y cambio de fecha. Cada carpeta muestra además sus tareas pendientes.
 - **Buscador:** no distingue tildes ni mayúsculas.
-- **Ajustes:** apariencia (forma de las esquinas), formato de fecha (día/mes/año, mes/día/año, año-mes-día y otros), copia de seguridad, papelera de 30 días, áreas archivadas e instalación.
+- **Ajustes:** apariencia (modo claro u oscuro, estilo, forma, color principal y color de cada nivel de título), formato de fecha (día/mes/año, mes/día/año, año-mes-día y otros), copia de seguridad, papelera de 30 días, áreas archivadas e instalación.
 
 ## Cómo se escribe
 
@@ -83,6 +83,7 @@ HTML, CSS y JavaScript, sin compilación. Para una app de este tamaño basta con
 | `tareas.js` | Tareas escritas en las notas y sus fechas |
 | `papelera.js` | Borrar y recuperar |
 | `copia.js` | Copia de seguridad en ZIP |
+| `apariencia.js`, `colores.js` | Modo, estilos, formas y colores |
 | `fechas.js` | Formatos para mostrar fechas |
 | `bases.js` | Propiedades, filtros, orden y datos de los gráficos |
 | `markdown.js` | Conversión de Markdown y sintaxis de Obsidian |
