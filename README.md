@@ -19,7 +19,8 @@ Las notas usan Markdown con la sintaxis de Obsidian:
 | `- [ ] Pagar la luz` | Tarea que se marca al leer la nota |
 | `- [ ] Pagar la luz 📅 2026-12-31` | Tarea que aparece en Hoy desde ese día (formato del complemento Tasks) |
 | `#idea` | Etiqueta. Al tocarla se buscan las notas que la llevan |
-| `==texto==`, `**texto**`, `# Título`, tablas, código | Formato |
+| `# Título` … `###### Título` | Títulos de seis niveles, con un espacio después de los `#` |
+| `==texto==`, `**texto**`, tablas, código | Formato |
 
 Para conectar ideas al estilo Zettelkasten:
 

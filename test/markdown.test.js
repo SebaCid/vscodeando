@@ -31,3 +31,9 @@ test('el resumen quita las marcas y cuenta las tareas', () => {
   assert.deepEqual(resumir('## Plan\n- [x] ver [[Nota|esto]]\n- [ ] **dos**'),
     { texto: 'Plan\n☑ ver esto\n☐ dos', tareas: { total: 2, hechas: 1 } });
 });
+
+test('hay seis niveles de título y sin espacio es una etiqueta', () => {
+  for (let n = 1; n <= 6; n++) assert.equal(aHtml(`${'#'.repeat(n)} T`).trim(), `<h${n}>T</h${n}>`);
+  assert.doesNotMatch(aHtml('####### T'), /<h/);
+  assert.match(aHtml('#idea'), /hashtag/);
+});

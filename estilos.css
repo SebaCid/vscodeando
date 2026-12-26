@@ -343,9 +343,12 @@ figure details :is(th, td) { padding: 4px 20px 4px 0; font-weight: 400; text-ali
 .markdown h1, .markdown h2, .markdown h3, .markdown h4, .markdown h5, .markdown h6 {
   margin: 24px 0 8px; font-size: 1rem; line-height: 1.3; scroll-margin-top: 100px;
 }
-.markdown h1 { display: block; font-size: 1.4rem; white-space: normal; }
-.markdown h2 { font-size: 1.25rem; }
-.markdown h3 { font-size: 1.1rem; }
+.markdown h1 { display: block; font-size: 1.5rem; white-space: normal; }
+.markdown h2 { font-size: 1.32rem; }
+.markdown h3 { font-size: 1.18rem; }
+.markdown h4 { font-size: 1.06rem; }
+.markdown h5 { font-size: .95rem; }
+.markdown h6 { font-size: .875rem; color: var(--suave); }
 .markdown ul, .markdown ol { padding-left: 26px; }
 .markdown ul { list-style: disc; }
 .markdown li > p { margin: 0; }

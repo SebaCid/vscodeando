@@ -525,11 +525,18 @@ function envolver(antes, despues) {
   if (!texto) campo.setSelectionRange(a + antes.length, a + antes.length);
 }
 
+// Cada toque agrega un #, hasta seis; el siguiente vuelve a texto normal.
+function subirNivel() {
+  const inicio = campo.value.lastIndexOf('\n', campo.selectionStart - 1) + 1;
+  const nivel = /^\s*(#{1,6}) /.exec(campo.value.slice(inicio))?.[1].length ?? 0;
+  marcarLineas(`${'#'.repeat(nivel === 6 ? 6 : nivel + 1)} `);
+}
+
 const formatos = {
   enlace: () => { envolver('[[', ']]'); sugerir(); },
   tarea: () => marcarLineas('- [ ] '),
   lista: () => marcarLineas('- '),
-  titulo: () => marcarLineas('## '),
+  titulo: subirNivel,
   negrita: () => envolver('**', '**'),
   fecha: () => {
     const hoy = new Date();
