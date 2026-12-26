@@ -438,10 +438,14 @@ document.addEventListener('keydown', (e) => {
 
 $('borrar').onclick = $('lector-eliminar').onclick = () => {
   guardarEdicion(true);
-  if (!tirar('lector-error', (d) => Papelera.tirarNota(d, camino.at(-1)), 'La nota está en la papelera.')) return;
-  clearTimeout(guardadoPendiente);
-  edicion = null;
-  pintar();
+  const id = camino.at(-1);
+  const { titulo } = datos.notas.find((n) => n.id === id);
+  preguntar(`¿Seguro que quieres eliminar «${titulo || 'Sin título'}»? Quedará 30 días en la papelera.`, 'Eliminar', () => {
+    if (!tirar('lector-error', (d) => Papelera.tirarNota(d, id), 'La nota está en la papelera.')) return;
+    clearTimeout(guardadoPendiente);
+    edicion = null;
+    pintar();
+  });
 };
 
 // --- Escritura en Markdown ---
