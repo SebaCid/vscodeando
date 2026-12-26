@@ -47,7 +47,7 @@ const OPCIONES = {
   'Esta nota': [
     ['Pasar a lectura', '👁', '', 'leer ver', pulsar('lector-modo')],
     ['Mover a una carpeta', '📂', '', 'cambiar', () => moverNotaAbierta()],
-    ['Fijar o soltar', '☆', '', 'favorita estrella', pulsar('lector-fijar')],
+    ['Fijar o soltar', '🌟', '', 'favorita estrella', pulsar('lector-fijar')],
     ['Eliminar nota', '🗑', '', 'borrar papelera', pulsar('borrar')],
   ],
 };

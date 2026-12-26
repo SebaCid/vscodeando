@@ -429,6 +429,9 @@ body:not(.editando) .lapiz, .editando .ojo { display: none; }
   display: flex; align-items: center; gap: 8px; margin-bottom: 20px; padding: 14px 0 12px; border-bottom: 1px solid var(--linea);
 }
 #lector > header button { flex: none; }
+#lector-fijar { font-size: 1.25rem; line-height: 1; }
+#lector-fijar[aria-pressed="false"] span { filter: grayscale(1) brightness(.75); }
+#lector-fijar[aria-pressed="true"] { border-color: var(--marca); }
 #lector-carpeta { margin-right: auto; font-size: 1.25rem; line-height: 1; white-space: nowrap; }
 #lector-titulo { margin-bottom: 12px; font-size: 1.6rem; line-height: 1.25; overflow-wrap: anywhere; outline: none; }
 #vuelta { margin-top: 32px; padding-top: 16px; border-top: 1px solid var(--linea); }

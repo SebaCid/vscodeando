@@ -189,7 +189,7 @@ function pintarNotas() {
   $('notas').replaceChildren(...encontradas.map((n) => {
     const { titulo, texto, tareas } = resumen(n);
     const b = crear('button', { type: 'button', className: 'nota' },
-      crear('span', { className: 'nota-titulo', textContent: (n.fijada ? '★ ' : '') + titulo }),
+      crear('span', { className: 'nota-titulo', textContent: (n.fijada ? '🌟 ' : '') + titulo }),
       crear('span', { className: 'nota-texto', textContent: verFechas(texto) }),
       crear('span', { className: 'nota-pie' },
         crear('span', { className: 'etiqueta', textContent: Carpetas.nombreRuta(datos, n.carpetaId) }),
@@ -239,7 +239,6 @@ function pintarLector() {
   $('lector-carpeta').disabled = !!nota.baseId; // va con su base
   $('lector-carpeta').ariaLabel = $('lector-carpeta').title = nota.baseId ? 'Se mueve con su base' : `Mover a otra carpeta. Está ${lugar}`;
   $('lector-titulo').textContent = nota.titulo || 'Sin título';
-  $('lector-fijar').textContent = nota.fijada ? '★' : '☆';
   $('lector-fijar').setAttribute('aria-pressed', !!nota.fijada);
   // El ícono muestra el modo actual (estilos.css): un ojo al leer y un lápiz al editar.
   const cambio = edicion ? 'Editando. Pasar a leer' : 'Leyendo. Pasar a editar';
