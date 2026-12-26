@@ -78,7 +78,9 @@ body:not(.sin-menu) #nuevo-barra { display: none; } /* basta con el del menú */
 .menu-flotante button { display: flex; align-items: center; gap: 12px; width: 100%; padding: 0 12px; border: 0; background: none; text-align: left; }
 .menu-flotante button:is(:hover, :focus-visible) { background: var(--fondo); }
 .menu-flotante :focus-visible { outline-offset: -3px; }
-#menu-opciones:focus { outline: none; }
+#menu-opciones { position: fixed; max-width: none; }
+#menu-opciones::backdrop { background: rgb(8 20 26 / .2); }
+#opciones-nombre:focus { outline: none; }
 #menu-opciones .signo { width: 14px; text-align: center; }
 #opciones-nombre { margin: 0 0 4px; padding: 6px 12px 8px; border-bottom: 1px solid var(--linea); color: var(--suave); font-size: .875rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .elegido { outline: 2px solid var(--marca); outline-offset: -2px; }

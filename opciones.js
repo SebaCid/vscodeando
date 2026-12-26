@@ -1,47 +1,51 @@
 'use strict';
 
 // Menú de una nota, carpeta o base: se abre al mantenerla presionada
-// (arrastrar.js) o con el botón derecho del mouse.
+// (arrastrar.js) o con el botón derecho del mouse. Es un diálogo para que siga
+// abierto al levantar el dedo, aunque Android mueva el foco o simule un clic: se
+// cierra al elegir, al tocar fuera o con «volver».
 
-let opcion = null; // { el, tipo, id, nombre, foco } del elemento con el menú abierto
+let opcion = null; // { el, tipo, id, nombre } del elemento con el menú abierto
 
 function abrirOpciones(el, x, y) {
   cerrarOpciones();
+  tocoFuera = false;
   const [tipo, id] = el.dataset.mover.split(':');
   const deBase = tipo === 'nota' && notaPorId(id).baseId;
-  opcion = { el, tipo, id, nombre: el.dataset.nombre, foco: document.activeElement };
+  opcion = { el, tipo, id, nombre: el.dataset.nombre };
   $('opciones-nombre').textContent = opcion.nombre;
   $('opcion-nota-texto').textContent = tipo === 'base' ? 'Crear nueva entrada' : 'Crear nueva nota';
   $('opcion-mover').disabled = !!deBase;
   $('opcion-mover-texto').textContent = deBase ? 'Se mueve con su base' : 'Mover a…';
   el.classList.add('elegido');
   const m = $('menu-opciones');
-  m.showPopover();
+  m.showModal();
   // Junto al dedo y sin salirse de la pantalla.
   const abajo = y + 24;
   m.style.left = `${Math.max(8, Math.min(x, innerWidth - m.offsetWidth - 8))}px`;
   m.style.top = `${abajo + m.offsetHeight + 8 < innerHeight ? abajo : Math.max(8, y - 24 - m.offsetHeight)}px`;
-  m.focus({ preventScroll: true });
 }
 
 function cerrarOpciones() {
-  if (!opcion) return;
-  const { el, foco } = opcion;
-  opcion = null;
-  el.classList.remove('elegido');
-  const conFoco = $('menu-opciones').contains(document.activeElement);
-  $('menu-opciones').hidePopover();
-  if (conFoco) foco.focus({ preventScroll: true });
+  if ($('menu-opciones').open) $('menu-opciones').close();
+  document.querySelector('.elegido')?.classList.remove('elegido');
 }
+// Con «volver» o Escape lo cierra el navegador. El evento llega después: puede haberse abierto otro.
+$('menu-opciones').onclose = () => { if (!$('menu-opciones').open) cerrarOpciones(); };
 
-// Un popover automático se cerraría al levantar el dedo que lo abrió: este se cierra aquí.
-document.addEventListener('pointerdown', (e) => { if (!$('menu-opciones').contains(e.target)) cerrarOpciones(); }, true);
-document.addEventListener('keydown', (e) => { if (e.key === 'Escape') cerrarOpciones(); });
-$('menu-opciones').addEventListener('focusout', (e) => {
-  if (e.relatedTarget && !$('menu-opciones').contains(e.relatedTarget)) cerrarOpciones();
-});
+// Solo cuenta como tocar fuera un toque que empezó y terminó fuera con el menú ya abierto.
+let tocoFuera = false;
+const esFuera = (e) => {
+  const r = $('menu-opciones').getBoundingClientRect();
+  return e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom;
+};
+$('menu-opciones').onpointerdown = (e) => { tocoFuera = esFuera(e); };
+$('menu-opciones').onclick = (e) => {
+  if (tocoFuera && e.target === $('menu-opciones') && esFuera(e)) cerrarOpciones();
+};
 
 document.addEventListener('contextmenu', (e) => {
+  if ($('menu-opciones').open) return e.preventDefault();
   const el = e.target.closest?.('[data-mover]');
   if (arrastre || !el) return; // con el dedo lo abre arrastrar.js
   e.preventDefault();

@@ -109,7 +109,8 @@ function soltar() {
   if (porPintar) pintarLuego();
 }
 
-document.addEventListener('mousedown', (e) => { pulsado = e.target; }, true);
+// Al mantener presionado, Android simula el botón derecho sin avisar que se suelta.
+document.addEventListener('mousedown', (e) => { if (e.button === 0) pulsado = e.target; }, true);
 // Una lista desplegable sigue abierta al soltar: termina al elegir o al salir.
 document.addEventListener('mouseup', () => { if (pulsado?.tagName !== 'SELECT') soltar(); }, true);
 document.addEventListener('dragend', soltar, true);

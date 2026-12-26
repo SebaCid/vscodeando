@@ -4,6 +4,7 @@
 // Si después se mueve el dedo, se arrastra hasta una carpeta del menú. Con el mouse se usa el arrastre del navegador (menu.js).
 
 const ESPERA_TOQUE = 450; // ms presionando antes de abrir las opciones
+const TEMBLOR = 28; // px que puede moverse el dedo con las opciones abiertas sin arrastrar
 const ESPERA_ABRIR = 700; // ms sobre una carpeta cerrada antes de abrirla
 let arrastre = null;
 
@@ -21,7 +22,7 @@ function empezarArrastre(e) {
 }
 
 function presionar() {
-  arrastre.listo = true;
+  Object.assign(arrastre, { listo: true, x0: arrastre.x, y0: arrastre.y });
   navigator.vibrate?.(15);
   abrirOpciones(arrastre.el, arrastre.x, arrastre.y);
 }
@@ -49,13 +50,12 @@ function levantar() {
 
 function seguirDedo(e) {
   const { clientX: x, clientY: y } = e.touches[0];
-  const movio = Math.hypot(x - arrastre.x, y - arrastre.y) > 10;
   if (!arrastre.listo) {
-    if (movio) terminarArrastre(false); // está desplazando la página
+    if (Math.hypot(x - arrastre.x, y - arrastre.y) > 10) terminarArrastre(false); // está desplazando la página
     return;
   }
   e.preventDefault();
-  if (!arrastre.activo && movio && !arrastre.fijo) levantar();
+  if (!arrastre.activo && !arrastre.fijo && Math.hypot(x - arrastre.x0, y - arrastre.y0) > TEMBLOR) levantar();
   if (!arrastre.activo) return;
   Object.assign(arrastre, { x, y });
   apuntar();
@@ -102,7 +102,7 @@ function soltarDedo(e) {
 function cancelarDedo() { terminarArrastre(false); }
 
 function terminarArrastre(mueve) {
-  const { objetivo, activo, tipo, id, destino, fantasma, abrioMenu, espera, abrir, cuadro } = arrastre;
+  const { el, x, y, x0, y0, objetivo, activo, tipo, id, destino, fantasma, abrioMenu, espera, abrir, cuadro } = arrastre;
   arrastre = null;
   clearTimeout(espera);
   clearTimeout(abrir);
@@ -113,6 +113,11 @@ function terminarArrastre(mueve) {
   if (!activo) return;
   fantasma.remove();
   document.querySelector('.soltar')?.classList.remove('soltar');
+  if (Math.hypot(x - x0, y - y0) <= TEMBLOR) { // volvió a donde empezó: no quería arrastrar
+    if (abrioMenu) cerrarMenu();
+    abrirOpciones(el, x0, y0);
+    return;
+  }
   const bien = !mueve || destino === null || mover(tipo, id, destino || null);
   if (abrioMenu && bien) cerrarMenu();
 }
@@ -120,4 +125,4 @@ function terminarArrastre(mueve) {
 document.addEventListener('touchstart', empezarArrastre, { passive: true });
 // Al mantener presionado, el navegador abriría su menú o su propio arrastre.
 document.addEventListener('contextmenu', (e) => { if (arrastre) e.preventDefault(); });
-document.addEventListener('dragstart', (e) => { if (arrastre) e.preventDefault(); }, true);
+document.addEventListener('dragstart', (e) => { if (arrastre || $('menu-opciones').open) e.preventDefault(); }, true);
