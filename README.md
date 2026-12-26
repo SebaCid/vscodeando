@@ -13,6 +13,8 @@ App web para tomar notas, enlazarlas, organizar tareas y llevar bases de datos. 
 
 Al escribir `/` se abre un menú con todas las opciones: títulos, listas, formatos, fecha, tabla, enlaces y más. Se filtra escribiendo, por ejemplo `/tabla`.
 
+Con `@` se elige una fecha: calendario, hoy, mañana, próximo lunes, fin de mes y otras. También entiende fechas escritas, como `@15/8`, `@15 de agosto` o `@en 10 días`.
+
 Las notas usan Markdown con la sintaxis de Obsidian:
 
 | Escribes | Resultado |

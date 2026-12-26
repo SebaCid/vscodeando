@@ -87,11 +87,15 @@ function fechaEnCursor() {
 
 function ponerFechaEnNota() {
   const previa = fechaEnCursor();
-  const { ini, fin } = previa ?? { ini: campo.selectionStart, fin: campo.selectionEnd };
+  const lugar = previa ?? { ini: campo.selectionStart, fin: campo.selectionEnd };
   const valida = previa && aIso(aFecha(previa.iso)) === previa.iso;
-  elegirFecha(valida ? previa.iso : '', (iso) => {
-    const antes = !previa && /\S$/.test(campo.value.slice(0, ini)) ? ' ' : '';
-    const despues = !previa && /^[\p{L}\p{N}]/u.test(campo.value.slice(fin)) ? ' ' : '';
-    escribir(ini, fin, `${antes}📅 ${iso}${despues}`);
-  });
+  elegirFecha(valida ? previa.iso : '', (iso) => escribirFecha(iso, lugar));
+}
+
+// Cambia la fecha que ya está en el lugar o agrega una nueva, separada de las palabras vecinas.
+function escribirFecha(iso, lugar = fechaEnCursor() ?? { ini: campo.selectionStart, fin: campo.selectionEnd }) {
+  const nueva = !lugar.iso;
+  const antes = nueva && /\S$/.test(campo.value.slice(0, lugar.ini)) ? ' ' : '';
+  const despues = nueva && /^[\p{L}\p{N}]/u.test(campo.value.slice(lugar.fin)) ? ' ' : '';
+  escribir(lugar.ini, lugar.fin, `${antes}📅 ${iso}${despues}`);
 }

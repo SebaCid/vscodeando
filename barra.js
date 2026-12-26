@@ -1,11 +1,12 @@
 'use strict';
 
-// Menú de opciones del editor: se abre al escribir «/» al comienzo de una palabra,
-// se filtra con lo que se escribe a continuación y se cierra con Escape.
+// Menús del editor: «/» muestra todas las opciones y «@» las fechas. Se abren al
+// comienzo de una palabra, se filtran con lo que se escribe a continuación y se
+// cierran con Escape.
 
 const menuBarra = $('opciones-barra');
 let marcada = 0; // opción marcada
-let descartada = -1; // posición de la «/» que se cerró con Escape
+let descartada = -1; // posición del signo que se cerró con Escape
 
 const pulsar = (id) => () => $(id).click();
 const nivel = (n) => [`Título ${n}`, `H${n}`, `${'#'.repeat(n)} `, `h${n} encabezado`, () => marcarLineas(`${'#'.repeat(n)} `, false)];
@@ -32,7 +33,7 @@ const OPCIONES = {
   ],
   Insertar: [
     ['Enlace a otra nota', '⇄', '[[', 'vinculo', () => formatos.enlace()],
-    ['Fecha', '📅', '', 'calendario dia', () => ponerFechaEnNota()],
+    ['Fecha', '📅', '@', 'calendario dia', () => ponerFechaEnNota()],
     ['Fecha de hoy', '📅', '', 'dia', () => escribir(campo.selectionStart, campo.selectionStart, `📅 ${hoyIso()} `)],
     ['Etiqueta', '#', '#', 'hashtag', () => escribir(campo.selectionStart, campo.selectionStart, '#')],
     ['Tabla', '▦', '| |', 'columnas filas', () => insertarBloque('| Columna 1 | Columna 2 |\n| --- | --- |\n|  |  |', 2, 11)],
@@ -64,11 +65,54 @@ function insertarBloque(bloque, ini, fin) {
   campo.setSelectionRange(desde + ini, desde + fin);
 }
 
-// La «/» debe partir una palabra: «y/o», «26/12» y las direcciones web no abren el menú.
+// Opciones de «@». Cada fecha muestra al lado el día que corresponde.
+function opcionesFecha(consulta) {
+  const hoy = aFecha(hoyIso());
+  const conFecha = (nombre, f, otras = '') => [nombre, '📅', conDia(f, 'short', f.getFullYear() !== hoy.getFullYear(), formatoFecha === 'largo' ? 'corto' : formatoFecha),
+    otras, () => escribirFecha(aIso(f))];
+  const en = (n, unidad) => Fechas.sumar(hoy, n, unidad);
+  const proximo = (dia) => en((dia - hoy.getDay() + 6) % 7 + 1, 'dia'); // nunca hoy mismo
+  const escrita = Fechas.interpretar(consulta, hoy, formatoFecha);
+  const previa = fechaEnCursor();
+  const hora = new Date().toLocaleTimeString('es', { hour: '2-digit', minute: '2-digit', hour12: false });
+  return {
+    ...(escrita && { 'Lo que escribiste': [conFecha(consulta.trim(), escrita, consulta)] }),
+    Fechas: [
+      ['Elegir en el calendario', '🗓️', '', 'fecha dia', () => ponerFechaEnNota()],
+      conFecha('Hoy', hoy),
+      conFecha('Mañana', en(1, 'dia')),
+      conFecha('Pasado mañana', en(2, 'dia')),
+      conFecha('Fin de semana', proximo(6), 'proximo'),
+    ],
+    'Más adelante': [
+      conFecha('En una semana', en(1, 'semana'), 'proxima'),
+      conFecha('En dos semanas', en(2, 'semana')),
+      conFecha('Fin de mes', new Date(hoy.getFullYear(), hoy.getMonth() + 1, 0)),
+      conFecha('Próximo mes', new Date(hoy.getFullYear(), hoy.getMonth() + 1, 1), 'primer dia'),
+      conFecha('En un mes', en(1, 'mes')),
+      conFecha('En un año', en(1, 'año')),
+    ],
+    'Próximos días': ['lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado', 'domingo']
+      .map((dia, i) => conFecha(`Próximo ${dia}`, proximo((i + 1) % 7))),
+    'Días anteriores': [
+      conFecha('Ayer', en(-1, 'dia')),
+      conFecha('Hace una semana', en(-1, 'semana'), 'pasada'),
+    ],
+    Otras: [
+      ['Hora actual', '🕒', hora, 'ahora', () => escribir(campo.selectionStart, campo.selectionStart, hora)],
+      ...(previa ? [['Quitar la fecha', '✕', '', 'borrar eliminar', () => escribir(previa.ini - /[^\S\n]?$/.exec(campo.value.slice(0, previa.ini))[0].length, previa.fin, '')]] : []),
+    ],
+  };
+}
+
+// El signo debe partir una palabra: «y/o», «26/12», los correos y las direcciones web no abren el menú.
 function barraEnCurso() {
   if (campo.selectionStart !== campo.selectionEnd || enlaceEnCurso()) return null;
-  const m = /(?:^|[\s(])\/((?:[^\s/][^\n/]{0,30})?)$/.exec(campo.value.slice(0, campo.selectionStart));
-  return m && { desde: campo.selectionStart - m[1].length - 1, consulta: m[1] };
+  const antes = campo.value.slice(0, campo.selectionStart);
+  const m = [/(?:^|[\s(])(\/)((?:[^\s/][^\n/]{0,30})?)$/, /(?:^|[\s(])(@)((?:[^\s@][^\n@]{0,30})?)$/]
+    .map((r) => r.exec(antes)).filter(Boolean)
+    .map(([, signo, consulta]) => ({ signo, consulta, desde: antes.length - consulta.length - 1 }));
+  return m.sort((a, b) => b.desde - a.desde)[0] ?? null; // el último que se escribió
 }
 
 function cerrarBarra() {
@@ -101,7 +145,8 @@ function mostrarBarra() {
     return palabras.every((p) => suyas.some((s) => s.startsWith(p)));
   };
   let n = 0;
-  const filas = Object.entries(OPCIONES).flatMap(([grupo, opciones]) => {
+  const grupos = m.signo === '@' ? opcionesFecha(m.consulta) : OPCIONES;
+  const filas = Object.entries(grupos).flatMap(([grupo, opciones]) => {
     const visibles = opciones.filter(sirve);
     if (!visibles.length) return [];
     const titulo = crear('li', { className: 'grupo', textContent: grupo });
@@ -110,7 +155,7 @@ function mostrarBarra() {
       const li = crear('li', { id: `opcion-barra-${n++}` },
         crear('span', { className: 'signo', textContent: icono, ariaHidden: 'true' }),
         crear('span', { textContent: nombre }),
-        crear('span', { className: 'marca', textContent: marca, ariaHidden: 'true' }));
+        crear('span', { className: 'marca', textContent: marca, ariaHidden: String(m.signo === '/') }));
       li.setAttribute('role', 'option');
       li.onclick = () => usarOpcion(accion);
       return li;
@@ -118,12 +163,14 @@ function mostrarBarra() {
   });
   if (!filas.length) return cerrarBarra();
   menuBarra.replaceChildren(...filas);
+  menuBarra.classList.toggle('fechas', m.signo === '@');
+  menuBarra.ariaLabel = m.signo === '@' ? 'Fechas para insertar' : 'Opciones para insertar';
   menuBarra.hidden = false;
   ubicarBarra(m.desde);
   marcarOpcion(0);
 }
 
-// Quita la «/» y lo escrito para filtrar, y hace lo elegido en ese lugar.
+// Quita el signo y lo escrito para filtrar, y hace lo elegido en ese lugar.
 function usarOpcion(accion) {
   const m = barraEnCurso();
   cerrarBarra();
@@ -149,7 +196,7 @@ function lugarEnTexto(pos) {
   return r;
 }
 
-// Junto a la «/». En pantallas táctiles, arriba si cabe: abajo está el teclado.
+// Junto al signo. En pantallas táctiles, arriba si cabe: abajo está el teclado.
 function ubicarBarra(pos) {
   const r = lugarEnTexto(pos);
   const marco = menuBarra.offsetParent.getBoundingClientRect();
