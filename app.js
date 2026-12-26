@@ -556,12 +556,7 @@ const formatos = {
   tarea: () => marcarLineas('- [ ] '),
   lista: () => marcarLineas('- '),
   titulo: subirNivel,
-  fecha: () => {
-    const hoy = new Date();
-    const dos = (n) => String(n).padStart(2, '0');
-    const antes = /\S$/.test(campo.value.slice(0, campo.selectionStart)) ? ' ' : '';
-    escribir(campo.selectionStart, campo.selectionEnd, `${antes}📅 ${hoy.getFullYear()}-${dos(hoy.getMonth() + 1)}-${dos(hoy.getDate())}`);
-  },
+  fecha: () => ponerFechaEnNota(),
 };
 for (const nombre of Object.keys(Formato.MARCAS)) formatos[nombre] = () => darFormato(nombre);
 for (const b of $('formato').querySelectorAll('button')) {

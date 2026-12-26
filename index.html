@@ -208,6 +208,19 @@
     </form>
   </dialog>
 
+  <dialog id="dialogo-calendario" aria-labelledby="calendario-mes">
+    <div class="mes">
+      <h2 id="calendario-mes" aria-live="polite"></h2>
+      <button id="calendario-antes" type="button" aria-label="Mes anterior">‹</button>
+      <button id="calendario-despues" type="button" aria-label="Mes siguiente">›</button>
+    </div>
+    <div id="calendario-dias"></div>
+    <div class="acciones">
+      <button id="calendario-hoy" type="button">Hoy</button>
+      <button id="calendario-cancelar" type="button">Cancelar</button>
+    </div>
+  </dialog>
+
   <dialog id="dialogo-mover" aria-labelledby="mover-titulo">
     <h2 id="mover-titulo"></h2>
     <p id="mover-error" class="error" role="alert" hidden></p>
@@ -271,6 +284,7 @@
   <script src="opciones.js"></script>
   <script src="deslizar.js"></script>
   <script src="hoy.js"></script>
+  <script src="calendario.js"></script>
   <script src="ajustes.js"></script>
 </body>
 </html>

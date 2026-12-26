@@ -30,7 +30,7 @@ Para conectar ideas al estilo Zettelkasten:
 - Un enlace a una nota que no existe se ve punteado y, al tocarlo, la crea.
 - Al cambiar el título de una nota se actualizan sus enlaces. Por eso los títulos no se repiten ni llevan `# | ^ : [ ] / \ %%`.
 
-En el editor, los botones ponen y quitan cada formato sobre el texto elegido. El resto del HTML escrito en una nota se muestra como texto y no se ejecuta. Todavía no se incrustan notas (`![[Nota]]` se ve como enlace) ni se enlaza a párrafos.
+En el editor, los botones ponen y quitan cada formato sobre el texto elegido. «Fecha» abre un calendario; sobre una tarea que ya tiene fecha, la cambia. El resto del HTML escrito en una nota se muestra como texto y no se ejecuta. Todavía no se incrustan notas (`![[Nota]]` se ve como enlace) ni se enlaza a párrafos.
 
 ## Bases de datos
 
@@ -92,6 +92,7 @@ HTML, CSS y JavaScript, sin compilación. Para una app de este tamaño basta con
 | `opciones.js` | Menú de una nota, carpeta o base |
 | `deslizar.js` | Abrir y cerrar el menú deslizando el dedo |
 | `hoy.js` | Hoy y tareas de cada carpeta |
+| `calendario.js` | Elegir una fecha al escribir |
 | `ajustes.js` | Copia, papelera, áreas archivadas e instalación |
 | `vistas.js` | Pantallas de las bases y sus vistas |
 | `sw.js`, `manifest.webmanifest` | Uso sin conexión e instalación. Un archivo nuevo se agrega a la lista de `sw.js` |

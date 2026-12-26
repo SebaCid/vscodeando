@@ -86,6 +86,15 @@ body:not(.sin-menu) #nuevo-barra { display: none; } /* basta con el del menú */
 #menu-opciones .signo { width: 14px; text-align: center; }
 #opciones-nombre { margin: 0 0 4px; padding: 6px 12px 8px; border-bottom: 1px solid var(--linea); color: var(--suave); font-size: .875rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .elegido { outline: 2px solid var(--marca); outline-offset: -2px; }
+#dialogo-calendario { width: min(376px, calc(100vw - 24px)); padding: 16px; }
+#calendario-mes { flex: 1; margin: 0; font-size: 1.125rem; }
+#calendario-mes::first-letter { text-transform: uppercase; }
+#calendario-dias { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 2px; margin: 12px 0 16px; text-align: center; }
+#calendario-dias span { padding: 4px 0; color: var(--suave); font-size: .8125rem; }
+#calendario-dias button { min-height: 44px; padding: 0; }
+#calendario-dias button:not(.principal) { border-color: transparent; background: none; }
+#calendario-dias button:not(.principal):hover { background: var(--fondo); }
+#calendario-dias button[aria-current]:not(.principal) { border-color: var(--marca); font-weight: 600; }
 #dialogo-mover { width: min(440px, calc(100vw - 32px)); }
 #mover-titulo { overflow-wrap: anywhere; }
 #mover-destinos { max-height: 50vh; margin: 12px 0; padding: 0; overflow-y: auto; list-style: none; }
