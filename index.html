@@ -31,7 +31,11 @@
     <div id="fondo-menu" hidden></div>
     <main>
       <p id="error" class="error" role="alert" hidden></p>
-      <div id="aviso-copia" role="status" hidden>
+      <div id="aviso-obsidian" class="aviso-fijo" role="status" hidden>
+        <p>Obsidian está en pausa. El navegador necesita tu permiso para volver a usar la carpeta.</p>
+        <button id="aviso-obsidian-seguir" class="principal" type="button">Reconectar</button>
+      </div>
+      <div id="aviso-copia" class="aviso-fijo" role="status" hidden>
         <p id="aviso-copia-texto"></p>
         <button id="aviso-copia-descargar" class="principal" type="button">Descargar copia</button>
         <button id="aviso-copia-despues" type="button">Después</button>
@@ -151,6 +155,20 @@
           <label id="campo-formato-fecha">Mostrar las fechas como <select id="formato-fecha"></select></label>
           <p class="suave">Se usa en toda la app. Al editar una nota, las fechas se siguen escribiendo como 📅 2026-12-31 para que Hoy, los calendarios y Obsidian las reconozcan.</p>
         </section>
+        <section id="seccion-obsidian">
+          <h3>Obsidian</h3>
+          <p id="obsidian-texto"></p>
+          <p id="obsidian-estado" class="suave" role="status"></p>
+          <details id="obsidian-problemas" hidden>
+            <summary></summary>
+            <ul></ul>
+          </details>
+          <div class="fila">
+            <button id="obsidian-conectar" class="principal" type="button">Conectar mi bóveda</button>
+            <button id="obsidian-sincronizar" class="principal" type="button">Sincronizar ahora</button>
+            <button id="obsidian-desconectar" type="button">Desconectar</button>
+          </div>
+        </section>
         <section>
           <h3>Copia de seguridad</h3>
           <p>Tus notas están solo en este dispositivo. La copia es un ZIP con un archivo .md por nota y todo lo necesario para restaurar la app aquí o en otro dispositivo. No va cifrada: quien la abra puede leer tus notas.</p>
@@ -191,6 +209,7 @@
     <button id="opcion-carpeta" type="button"><span class="icono-carpeta" aria-hidden="true"></span>Crear nueva carpeta</button>
     <button id="opcion-nota" type="button"><span class="icono-nota" aria-hidden="true"></span><span id="opcion-nota-texto"></span></button>
     <button id="opcion-mover" type="button"><span class="mover-a" aria-hidden="true">👉 📂</span><span id="opcion-mover-texto"></span></button>
+    <button id="opcion-obsidian" type="button" hidden><span class="signo" aria-hidden="true">↗</span>Abrir en Obsidian</button>
     <button id="opcion-eliminar" class="peligro" type="button"><span class="signo" aria-hidden="true">✕</span>Eliminar</button>
   </dialog>
 
@@ -321,6 +340,7 @@
   <script src="notas.js"></script>
   <script src="tareas.js"></script>
   <script src="copia.js"></script>
+  <script src="obsidian.js"></script>
   <script src="formato.js"></script>
   <script src="vendor/codemirror.min.js"></script>
   <script src="vivo.js"></script>
@@ -336,6 +356,7 @@
   <script src="calendario.js"></script>
   <script src="barra.js"></script>
   <script src="ajustes.js"></script>
+  <script src="vinculo.js"></script>
   <script src="historial.js"></script>
 </body>
 </html>

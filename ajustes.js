@@ -69,6 +69,7 @@ $('copia-archivo').onchange = () => {
 };
 
 function pintarAvisoCopia() {
+  pintarObsidian();
   const primera = Math.min(...datos.notas.map((n) => n.creada));
   const dias = (Date.now() - Math.max(copia.ultima ?? primera, copia.aviso ?? 0)) / 86400000;
   $('aviso-copia').hidden = !datos.notas.length || camino.length > 0 || pantalla === 'ajustes' || dias < DIAS_AVISO;
@@ -210,6 +211,7 @@ function pintarAjustes() {
     }, { etiqueta: `Volver a usar ${c.nombre}`, clave: c.id }))));
 
   pintarInstalacion();
+  pintarObsidian();
 }
 
 $('papelera-vaciar').onclick = () => preguntar('Se eliminará todo lo que hay en la papelera. Esto no se puede deshacer.', 'Vaciar papelera', () => {

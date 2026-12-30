@@ -7,8 +7,8 @@ const CACHE = 'segundo-cerebro';
 const ESPERA = 3000;
 const ARCHIVOS = [
   './', 'index.html', 'estilos.css', 'manifest.webmanifest', 'vendor/markdown-it.min.js', 'vendor/codemirror.min.js',
-  'colores.js', 'apariencia.js', 'markdown.js', 'fechas.js', 'carpetas.js', 'bases.js', 'papelera.js', 'notas.js', 'tareas.js', 'copia.js',
-  'formato.js', 'vivo.js', 'editor.js', 'app.js', 'ubicar.js', 'vistas.js', 'menu.js', 'arrastrar.js', 'opciones.js', 'deslizar.js', 'hoy.js', 'calendario.js', 'barra.js', 'ajustes.js', 'historial.js',
+  'colores.js', 'apariencia.js', 'markdown.js', 'fechas.js', 'carpetas.js', 'bases.js', 'papelera.js', 'notas.js', 'tareas.js', 'copia.js', 'obsidian.js',
+  'formato.js', 'vivo.js', 'editor.js', 'app.js', 'ubicar.js', 'vistas.js', 'menu.js', 'arrastrar.js', 'opciones.js', 'deslizar.js', 'hoy.js', 'calendario.js', 'barra.js', 'ajustes.js', 'vinculo.js', 'historial.js',
   'img/favicon.svg', 'img/favicon-32.png', 'img/apple-touch-icon.png',
   'img/icono-192.png', 'img/icono-512.png', 'img/icono-maskable-512.png',
 ];

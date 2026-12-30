@@ -47,6 +47,17 @@ Una base reúne notas que comparten propiedades, como en Notion. Cada entrada es
 
 Una nota pertenece a una sola base y va en la misma carpeta. Si borras una base, sus notas se conservan sin esas propiedades, que vuelven si recuperas la base de la papelera.
 
+## Conexión con Obsidian
+
+En Ajustes, «Conectar mi bóveda» elige la carpeta de tu bóveda en ese dispositivo. Desde ahí, las notas y carpetas son las mismas en las dos apps: se sincronizan al abrir la app, al volver a ella y después de cada cambio. Con la app cerrada no se sincroniza.
+
+- **Dónde funciona:** Chrome en Android (132 o posterior) y Chrome o Edge en el computador, con la app en su propia dirección `https`. En Android, la bóveda debe estar en el almacenamiento del dispositivo, no en el de la app de Obsidian.
+- **Al conectar** no se modifica ningún archivo existente. Las propiedades de Obsidian que la app no usa se conservan.
+- **Si una nota cambió en los dos lados**, se guardan las dos versiones; una queda como «Nota (conflicto 2026-12-31)».
+- **Lo que borras** en Obsidian va a la papelera de la app, y lo que borras en la app va a la carpeta `.trash` de la bóveda. Si desaparecen muchas notas a la vez, la app pregunta antes.
+- Las imágenes y otros adjuntos se quedan en la bóveda: la app no los muestra ni los toca.
+- El navegador puede pedir permiso otra vez para usar la carpeta; la app muestra entonces el botón «Reconectar».
+
 ## Cómo ejecutarla
 
 Descarga el repositorio y abre `index.html` en el navegador. No hay que instalar nada.
@@ -63,9 +74,9 @@ Luego abre `http://localhost:8000`.
 
 ## Dónde se guardan las notas
 
-Solo en el navegador donde las escribes (`localStorage`). No se envían a ningún servidor ni al repositorio. Esto implica que:
+En el navegador donde las escribes (`localStorage`) y, si la conectas, en la carpeta de tu bóveda de Obsidian. No se envían a ningún servidor ni al repositorio. Esto implica que:
 
-- El teléfono y el computador no comparten notas. Para pasarlas, descarga una copia y restáurala en el otro.
+- El teléfono y el computador no comparten notas por sí solos. Si ambos están conectados a una bóveda que Obsidian ya sincroniza, se comparten por ahí; si no, descarga una copia y restáurala en el otro.
 - Si borras los datos del navegador, pierdes las notas. La app recuerda hacer una copia cada siete días.
 - El navegador también puede borrarlas por su cuenta: Safari lo hace [tras siete días de uso sin abrir el sitio](https://developer.mozilla.org/docs/Web/API/Storage_API/Storage_quotas_and_eviction_criteria), salvo que la app esté instalada.
 - Las notas no pasan de una dirección a otra: las que escribas abriendo el archivo no aparecen en `http://…`.
@@ -88,6 +99,7 @@ HTML, CSS y JavaScript, sin compilación. Para una app de este tamaño basta con
 | `tareas.js` | Tareas escritas en las notas y sus fechas |
 | `papelera.js` | Borrar y recuperar |
 | `copia.js` | Copia de seguridad en ZIP |
+| `obsidian.js`, `vinculo.js` | Conexión con una bóveda de Obsidian |
 | `apariencia.js`, `colores.js` | Modo, estilos, formas y colores |
 | `fechas.js` | Formatos para mostrar fechas |
 | `bases.js` | Propiedades, filtros, orden y datos de los gráficos |

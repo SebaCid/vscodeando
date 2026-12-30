@@ -102,21 +102,74 @@
   const yaml = (v) => (typeof v === 'number' || typeof v === 'boolean' || (typeof v === 'string' && /^\d{4}-\d\d-\d\d$/.test(v)) ? String(v)
     : Array.isArray(v) ? `[${v.map(yaml).join(', ')}]` : JSON.stringify(v));
 
-  // Propiedades de la base al comienzo de la nota, en el formato de Obsidian.
+  // «base» es el nombre de la base: una propiedad que se llame igual no puede repetirlo.
+  const nombrePropiedad = (p) => (p.nombre.toLowerCase() === 'base' ? `${p.nombre} (propiedad)` : p.nombre);
+
+  // Propiedades al comienzo de la nota, en el formato de Obsidian: las de su base
+  // y las que se escribieron en Obsidian y la app no usa (nota.frontal).
   function propiedades(datos, nota) {
     const base = datos.bases.find((b) => b.id === nota.baseId);
-    if (!base) return '';
+    if (!base) return nota.frontal ? `---\n${nota.frontal}\n---\n` : '';
     const lineas = [`base: ${yaml(base.nombre)}`];
+    const puestas = new Set(['base']);
     for (const p of base.propiedades) {
       let v = Bases.valorDe(nota, p);
       if (v === undefined) continue;
       if (p.tipo === 'multiple') v = p.opciones.filter((o) => v.includes(o.id)).map((o) => o.nombre);
       else if (p.tipo === 'enlace') v = `[[${Bases.textoDe(datos, nota, p)}]]`;
       else if (p.tipo === 'seleccion') v = Bases.textoDe(datos, nota, p);
-      const nombre = p.nombre.toLowerCase() === 'base' ? `${p.nombre} (propiedad)` : p.nombre; // sin claves repetidas
-      lineas.push(`${yaml(nombre)}: ${yaml(v)}`);
+      lineas.push(`${yaml(nombrePropiedad(p))}: ${yaml(v)}`);
+      puestas.add(nombrePropiedad(p));
     }
+    for (const { nombre, crudo } of leerYaml(nota.frontal ?? '')) if (!puestas.has(nombre)) lineas.push(crudo);
     return `---\n${lineas.join('\n')}\n---\n\n`;
+  }
+
+  const comoArchivo = (datos, nota) => `${propiedades(datos, nota)}${nota.texto}\n`;
+
+  // Separa las propiedades del texto de un archivo .md.
+  function separar(archivo) {
+    const todo = archivo.replace(/^\uFEFF/, '').replace(/\r\n?/g, '\n');
+    const m = /^---[ \t]*\n([\s\S]*?\n)?---[ \t]*(?:\n|$)/.exec(todo);
+    return { frontal: (m?.[1] ?? '').trimEnd(), texto: todo.slice(m ? m[0].length : 0).trim() };
+  }
+
+  // Valor simple de YAML. Devuelve undefined si es algo más complejo.
+  function valorYaml(t) {
+    t = t.trim();
+    if (t === '' || t === '~' || t === 'null') return null;
+    if (t[0] === '"') {
+      try { return JSON.parse(t); } catch { return undefined; }
+    }
+    if (t[0] === "'") return /^'(?:[^']|'')*'$/.test(t) ? t.slice(1, -1).replace(/''/g, "'") : undefined;
+    if (t[0] === '[' && !t.startsWith('[[')) {
+      if (!t.endsWith(']')) return undefined;
+      const partes = t.slice(1, -1).match(/"(?:[^"\\]|\\.)*"|'(?:[^']|'')*'|[^,]+/g) ?? [];
+      const valores = partes.filter((x) => x.trim()).map(valorYaml);
+      return valores.some((v) => v === undefined || Array.isArray(v)) ? undefined : valores;
+    }
+    if (/^[|>{&*!%@`]/.test(t) || / #/.test(t)) return undefined;
+    if (t === 'true' || t === 'false') return t === 'true';
+    return t;
+  }
+
+  // Propiedades del primer nivel, cada una con su texto original (crudo).
+  function leerYaml(frontal) {
+    const partes = [];
+    for (const linea of frontal ? frontal.split('\n') : []) {
+      const m = /^("(?:[^"\\]|\\.)*"|'(?:[^']|'')*'|[^\s#\-"'][^:]*|-[^\s:][^:]*)\s*:(?:\s+(.*))?$/.exec(linea);
+      if (m || !partes.length) partes.push({ nombre: m ? String(valorYaml(m[1]) ?? m[1]).trim() : '', lineas: [linea], inicio: m?.[2] ?? '' });
+      else partes.at(-1).lineas.push(linea);
+    }
+    return partes.map(({ nombre, lineas, inicio }) => {
+      const resto = lineas.slice(1).filter((l) => l.trim());
+      let valor = resto.length ? undefined : valorYaml(inicio);
+      if (resto.length && !inicio.trim() && resto.every((l) => /^\s*- /.test(l))) {
+        valor = resto.map((l) => valorYaml(l.replace(/^\s*- /, '')));
+        if (valor.includes(undefined)) valor = undefined;
+      }
+      return { nombre, valor, crudo: lineas.join('\n') };
+    });
   }
 
   function exportar(datos, fecha = new Date()) {
@@ -127,7 +180,7 @@
       let ruta = `${carpeta}${nombre}.md`;
       for (let i = 2; usados.has(ruta.toLowerCase()); i++) ruta = `${carpeta}${nombre} ${i}.md`;
       usados.add(ruta.toLowerCase());
-      return [ruta, `${propiedades(datos, n)}${n.texto}\n`];
+      return [ruta, comoArchivo(datos, n)];
     });
     const todo = JSON.stringify({ app: 'segundo-cerebro', version: VERSION, fecha: fecha.toISOString(), datos }, null, 1);
     return comprimir([...archivos, [ARCHIVO, todo]], fecha);
@@ -170,6 +223,7 @@
       texto(n.titulo, n.texto);
       exigir(Number.isFinite(n.creada) && Number.isFinite(n.editada));
       if (n.baseId !== undefined) texto(n.baseId);
+      if (n.frontal !== undefined) texto(n.frontal);
       if (conocidas) exigir(!n.baseId || conocidas.has(n.baseId));
       if (n.valores !== undefined) objeto(n.valores);
     });
@@ -216,7 +270,7 @@
     }
   }
 
-  const api = { exportar, importar };
+  const api = { exportar, importar, nombreSeguro, nombrePropiedad, comoArchivo, separar, leerYaml };
   if (typeof module !== 'undefined') module.exports = api;
   else raiz.Copia = api;
 })(globalThis);

@@ -31,7 +31,8 @@
     const exacta = buscar(destino);
     if (exacta) return { titulo: exacta.titulo, seccion: '', nota: exacta };
     const [titulo, ...resto] = destino.split('#');
-    const nota = titulo.trim() ? buscar(titulo) : datos.notas.find((n) => n.id === idPropia);
+    // Obsidian agrega la carpeta si hay dos notas con el mismo nombre: [[Viajes/Ideas]].
+    const nota = titulo.trim() ? buscar(titulo) ?? (titulo.includes('/') ? buscar(titulo.slice(titulo.lastIndexOf('/') + 1).replace(/\.md$/i, '')) : undefined) : datos.notas.find((n) => n.id === idPropia);
     return { titulo: titulo.trim(), seccion: (resto.at(-1) || '').trim(), nota };
   }
 
@@ -192,7 +193,7 @@
       .sort((a, b) => !!b.fijada - !!a.fijada || b.editada - a.editada);
   }
 
-  const api = { normalizar, CLAVE, crearAlmacen, ponerNota, tituloLibre, validarTitulo, buscarNotas, resolverEnlace, enlacesDeVuelta, sugerirTitulos };
+  const api = { normalizar, CLAVE, crearAlmacen, ponerNota, tituloLibre, validarTitulo, buscarNotas, resolverEnlace, enlacesDeVuelta, sugerirTitulos, renombrarEnlaces };
   if (typeof module !== 'undefined') module.exports = api;
   else raiz.Notas = api;
 })(globalThis);

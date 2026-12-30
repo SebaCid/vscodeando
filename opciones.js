@@ -19,6 +19,7 @@ function abrirOpciones(el, x, y, aire = 24) {
   $('opcion-mover').disabled = !!deBase;
   $('opcion-mover-texto').textContent = deBase ? 'Se mueve con su base' : '';
   $('opcion-mover').ariaLabel = $('opcion-mover').title = deBase ? 'Se mueve con su base' : 'Mover a…';
+  $('opcion-obsidian').hidden = tipo !== 'nota' || !enlaceObsidian(id);
   el.classList.add('elegido');
   const m = $('menu-opciones');
   m.showModal();
@@ -98,6 +99,8 @@ function moverNotaAbierta() {
   else elegirDestino({ tipo: 'nota', id, nombre: titulo || 'Sin título' });
 }
 $('mover-cancelar').onclick = () => $('dialogo-mover').close();
+
+$('opcion-obsidian').onclick = alOpcion(({ id }) => { location.href = enlaceObsidian(id); });
 
 $('opcion-eliminar').onclick = alOpcion(({ tipo, id, nombre, error }) => {
   if (!guardarEdicion(true)) return cerrarMenu(); // el motivo se muestra en la nota
