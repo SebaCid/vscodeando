@@ -1,0 +1,362 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="color-scheme" content="light dark">
+  <title>Segundo cerebro</title>
+  <meta name="theme-color" content="#1f4b5c">
+  <link rel="icon" href="img/favicon-32.png" sizes="32x32" type="image/png">
+  <link rel="icon" href="img/favicon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="img/apple-touch-icon.png">
+  <link rel="stylesheet" href="estilos.css">
+  <script src="colores.js"></script>
+  <script src="apariencia.js"></script>
+</head>
+<body>
+  <header class="barra">
+    <button id="alternar-menu" type="button" aria-label="Menú de notas" aria-controls="menu"><span aria-hidden="true">☰</span></button>
+    <h1><img src="img/favicon.svg" alt="" width="32" height="32">Segundo cerebro</h1>
+    <input id="buscador" type="search" placeholder="Buscar en tus notas" aria-label="Buscar en tus notas" autocomplete="off">
+    <button id="nuevo-barra" class="principal abrir-nuevo" type="button" popovertarget="menu-nuevo" aria-haspopup="true" aria-label="Crear nuevo" title="Crear nuevo"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button>
+  </header>
+
+  <div class="cuerpo">
+    <nav id="menu" aria-label="Notas">
+      <button class="principal abrir-nuevo" type="button" popovertarget="menu-nuevo" aria-haspopup="true" aria-label="Crear nuevo" title="Crear nuevo"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button>
+      <p id="menu-error" class="error" role="alert" hidden></p>
+      <ul id="arbol"></ul>
+      <button id="ir-ajustes" class="nodo" type="button" aria-label="Ajustes" title="Ajustes"><span aria-hidden="true">⚙️</span></button>
+    </nav>
+    <div id="fondo-menu" hidden></div>
+    <main>
+      <p id="error" class="error" role="alert" hidden></p>
+      <div id="aviso-obsidian" class="aviso-fijo" role="status" hidden>
+        <p>Obsidian está en pausa. El navegador necesita tu permiso para volver a usar la carpeta.</p>
+        <button id="aviso-obsidian-seguir" class="principal" type="button">Reconectar</button>
+      </div>
+      <div id="aviso-copia" class="aviso-fijo" role="status" hidden>
+        <p id="aviso-copia-texto"></p>
+        <button id="aviso-copia-descargar" class="principal" type="button">Descargar copia</button>
+        <button id="aviso-copia-despues" type="button">Después</button>
+      </div>
+      <section id="lector" aria-labelledby="lector-titulo" hidden>
+        <header>
+          <button id="lector-volver" type="button" aria-label="Volver">←<span> Volver</span></button>
+          <button id="lector-carpeta" type="button"><span aria-hidden="true">👉📂</span></button>
+          <button id="lector-fijar" type="button" aria-label="Fijar arriba" title="Fijar arriba en las listas"><span aria-hidden="true">🌟</span></button>
+          <button id="lector-modo" class="principal" type="button">
+            <svg class="ojo" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg>
+            <svg class="lapiz" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20l1-5L16.5 3.5a2.1 2.1 0 0 1 3 0l1 1a2.1 2.1 0 0 1 0 3L9 19l-5 1ZM14.5 5.5l4 4"/></svg>
+          </button>
+          <button id="lector-eliminar" type="button" aria-label="Eliminar nota" title="Eliminar nota"><span aria-hidden="true">🗑️</span></button>
+          <button id="lector-cerrar" type="button">Cerrar</button>
+        </header>
+        <p id="lector-error" class="error" role="alert" hidden></p>
+        <h2 id="lector-titulo" tabindex="-1"></h2>
+        <label id="campo-titulo">Título <input id="nota-titulo" maxlength="200" autocomplete="off" aria-describedby="titulo-error"></label>
+        <p id="titulo-error" class="error" role="alert" hidden></p>
+        <div id="nota-propiedades"></div>
+        <div id="lector-texto" class="markdown"></div>
+        <div id="nota-escritura">
+          <div class="ayudas">
+            <div id="formato" role="toolbar" aria-label="Formato">
+              <button type="button" data-formato="enlace">[[Enlace]]</button>
+              <button type="button" data-formato="tarea">☐ Tarea</button>
+              <button type="button" data-formato="fecha">📅 Fecha</button>
+              <button type="button" data-formato="lista">• Lista</button>
+              <button type="button" data-formato="titulo" title="Cada toque baja un nivel, hasta seis"># Título</button>
+              <span class="letras">
+                <button type="button" data-formato="negrita" aria-label="Negrita" title="Negrita"><strong>N</strong></button>
+                <button type="button" data-formato="cursiva" aria-label="Cursiva" title="Cursiva"><em>C</em></button>
+                <button type="button" data-formato="subrayado" aria-label="Subrayado" title="Subrayado"><u>S</u></button>
+                <button type="button" data-formato="tachado" aria-label="Tachado" title="Tachado"><s>T</s></button>
+                <button type="button" data-formato="subindice" aria-label="Subíndice" title="Subíndice">x<sub>2</sub></button>
+                <button type="button" data-formato="superindice" aria-label="Superíndice" title="Superíndice">x<sup>2</sup></button>
+              </span>
+            </div>
+            <ul id="sugerencias" class="menu-flotante" popover="manual" role="listbox" aria-label="Notas para enlazar"></ul>
+          </div>
+          <div id="nota-texto" data-nombre="Texto de la nota" data-ayuda="Escribe / para ver todas las opciones, @ para una fecha o [[ para enlazar otra nota."></div>
+          <ul id="opciones-barra" class="menu-flotante" popover="manual" role="listbox" aria-label="Opciones para insertar"></ul>
+          <div class="acciones">
+            <button id="borrar" class="peligro" type="button">Borrar nota</button>
+            <span class="ayuda">Los cambios se guardan solos.</span>
+          </div>
+        </div>
+        <section id="vuelta" aria-labelledby="vuelta-titulo">
+          <h3 id="vuelta-titulo">Notas que enlazan aquí</h3>
+          <ul id="lista-vuelta"></ul>
+        </section>
+      </section>
+      <section id="zona-tareas" aria-labelledby="tareas-titulo" hidden>
+        <h2 id="tareas-titulo"></h2>
+        <p id="tareas-dia" class="suave"></p>
+        <form id="form-tarea">
+          <input id="tarea-texto" placeholder="Nueva tarea" aria-label="Nueva tarea" maxlength="500" autocomplete="off" enterkeyhint="done">
+          <input id="tarea-fecha" type="date" max="9999-12-31" aria-label="Fecha de la tarea">
+          <span id="campo-tarea-carpeta"><select id="tarea-carpeta" aria-label="Carpeta de la tarea"></select></span>
+          <button type="submit">Agregar</button>
+        </form>
+        <p id="tareas-error" class="error" role="alert" hidden></p>
+        <div id="lista-tareas"></div>
+      </section>
+      <div id="zona-notas">
+        <ul id="bases-carpeta" aria-label="Bases de datos"></ul>
+        <p id="resumen" role="status"></p>
+        <ul id="notas"></ul>
+        <div id="vacio" hidden>
+          <p id="vacio-texto"></p>
+          <button id="vacio-accion" type="button"></button>
+        </div>
+      </div>
+      <div id="zona-base" hidden>
+        <div class="base-cabecera">
+          <h2 id="base-nombre"></h2>
+          <button id="base-ajustes" type="button">Propiedades</button>
+          <button id="nueva-entrada" type="button">+ Entrada</button>
+        </div>
+        <div class="base-vistas">
+          <div id="vistas" role="group" aria-label="Vistas"></div>
+          <button id="vista-nueva" class="discreto" type="button">+ Vista</button>
+        </div>
+        <div class="base-cabecera">
+          <p id="base-resumen" role="status"></p>
+          <button id="vista-ajustes" type="button">Filtrar y ajustar</button>
+        </div>
+        <p id="base-aviso" class="error" role="alert" hidden></p>
+        <div id="vista"></div>
+      </div>
+      <div id="zona-ajustes" hidden>
+        <div class="con-volver"><button id="ajustes-volver" type="button">←</button><h2>Ajustes</h2></div>
+        <p id="ajustes-error" class="error" role="alert" hidden></p>
+        <section id="seccion-apariencia">
+          <h3>Apariencia</h3>
+          <h4 id="titulo-modo">Modo</h4>
+          <fieldset id="modos" aria-labelledby="titulo-modo"></fieldset>
+          <button id="color-principal" class="elige-color" type="button"></button>
+          <details>
+            <summary>Estilo: <span id="estilo-actual"></span></summary>
+            <fieldset id="estilos" class="formas" aria-label="Estilo"></fieldset>
+          </details>
+          <details>
+            <summary>Forma: <span id="forma-actual"></span></summary>
+            <fieldset id="formas" class="formas" aria-label="Forma"></fieldset>
+          </details>
+          <details>
+            <summary>Colores de los títulos: <span id="titulos-actual"></span></summary>
+            <p class="suave">Se ven al leer una nota. Un título lleva de uno a seis # al comienzo.</p>
+            <div id="titulos-colores"></div>
+          </details>
+          <button id="apariencia-original" type="button">Volver a la apariencia original</button>
+        </section>
+        <section>
+          <h3>Formato de fecha</h3>
+          <label id="campo-formato-fecha">Mostrar las fechas como <select id="formato-fecha"></select></label>
+          <p class="suave">Se usa en toda la app. Al editar una nota, las fechas se siguen escribiendo como 📅 2026-12-31 para que Hoy, los calendarios y Obsidian las reconozcan.</p>
+        </section>
+        <section id="seccion-obsidian">
+          <h3>Obsidian</h3>
+          <p id="obsidian-texto"></p>
+          <p id="obsidian-estado" class="suave" role="status"></p>
+          <details id="obsidian-problemas" hidden>
+            <summary></summary>
+            <ul></ul>
+          </details>
+          <div class="fila">
+            <button id="obsidian-conectar" class="principal" type="button">Conectar mi bóveda</button>
+            <button id="obsidian-sincronizar" class="principal" type="button">Sincronizar ahora</button>
+            <button id="obsidian-desconectar" type="button">Desconectar</button>
+          </div>
+        </section>
+        <section>
+          <h3>Copia de seguridad</h3>
+          <p>Tus notas están solo en este dispositivo. La copia es un ZIP con un archivo .md por nota y todo lo necesario para restaurar la app aquí o en otro dispositivo. No va cifrada: quien la abra puede leer tus notas.</p>
+          <p id="copia-ultima" class="suave"></p>
+          <div class="fila">
+            <button id="copia-descargar" class="principal" type="button">Descargar copia</button>
+            <button id="copia-restaurar" type="button">Restaurar copia</button>
+            <input id="copia-archivo" type="file" accept=".zip,application/zip" aria-label="Archivo de la copia" hidden>
+          </div>
+        </section>
+        <section>
+          <h3>Papelera</h3>
+          <p id="papelera-vacia" class="suave">Lo que borres queda aquí 30 días.</p>
+          <ul id="papelera" class="lotes"></ul>
+          <button id="papelera-vaciar" class="peligro" type="button">Vaciar papelera</button>
+        </section>
+        <section id="seccion-archivadas">
+          <h3>Áreas archivadas</h3>
+          <ul id="archivadas" class="lotes"></ul>
+        </section>
+        <section>
+          <h3>Instalar la app</h3>
+          <p id="instalar-texto"></p>
+          <button id="instalar" class="principal" type="button">Instalar</button>
+        </section>
+      </div>
+    </main>
+  </div>
+
+  <div id="menu-nuevo" class="menu-flotante" popover aria-label="Crear">
+    <button id="nueva" type="button"><span class="icono-nota" aria-hidden="true"></span>Nueva nota</button>
+    <button id="nueva-carpeta" type="button"><span class="icono-carpeta" aria-hidden="true"></span>Nueva carpeta</button>
+    <button id="nueva-base" type="button"><span class="icono-base" aria-hidden="true"></span>Nueva base de datos</button>
+  </div>
+
+  <dialog id="menu-opciones" class="menu-flotante" aria-labelledby="opciones-nombre">
+    <p id="opciones-nombre" tabindex="-1"></p>
+    <button id="opcion-carpeta" type="button"><span class="icono-carpeta" aria-hidden="true"></span>Crear nueva carpeta</button>
+    <button id="opcion-nota" type="button"><span class="icono-nota" aria-hidden="true"></span><span id="opcion-nota-texto"></span></button>
+    <button id="opcion-mover" type="button"><span class="mover-a" aria-hidden="true">👉 📂</span><span id="opcion-mover-texto"></span></button>
+    <button id="opcion-obsidian" type="button" hidden><span class="signo" aria-hidden="true">↗</span>Abrir en Obsidian</button>
+    <button id="opcion-eliminar" class="peligro" type="button"><span class="signo" aria-hidden="true">✕</span>Eliminar</button>
+  </dialog>
+
+  <div id="menu-fecha" class="menu-flotante" popover aria-label="Cambiar fecha">
+    <button type="button" data-dias="0">Hoy</button>
+    <button type="button" data-dias="1">Mañana</button>
+    <button type="button" data-dias="lunes">Próximo lunes</button>
+    <form id="form-fecha">
+      <input id="otra-fecha" type="date" max="9999-12-31" aria-label="Otra fecha">
+      <button type="submit">Usar</button>
+    </form>
+    <button id="quitar-fecha" type="button">Quitar fecha</button>
+  </div>
+
+  <div id="aviso" role="status" hidden>
+    <span id="aviso-texto"></span>
+    <button id="aviso-accion" type="button"></button>
+  </div>
+
+  <dialog id="dialogo-pregunta" aria-labelledby="pregunta-texto">
+    <form method="dialog">
+      <p id="pregunta-texto"></p>
+      <div class="acciones">
+        <button value="no">Cancelar</button>
+        <button id="pregunta-si" class="principal" value="si"></button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog id="dialogo-carpeta" aria-labelledby="carpeta-titulo">
+    <form id="form-carpeta">
+      <h2 id="carpeta-titulo"></h2>
+      <label>Nombre <input id="carpeta-nombre" maxlength="60" autocomplete="off"></label>
+      <label>Dentro de <select id="carpeta-padre"></select></label>
+      <div id="carpeta-orden" class="fila">
+        <button id="carpeta-subir" type="button">↑ Subir</button>
+        <button id="carpeta-bajar" type="button">↓ Bajar</button>
+        <button id="carpeta-archivar" type="button">Archivar</button>
+      </div>
+      <p id="carpeta-error" class="error" role="alert" hidden></p>
+      <div class="acciones">
+        <button id="carpeta-borrar" class="peligro" type="button">Borrar</button>
+        <button id="carpeta-cancelar" type="button">Cancelar</button>
+        <button id="carpeta-guardar" class="principal" type="submit"></button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog id="dialogo-calendario" aria-labelledby="calendario-mes">
+    <div class="mes">
+      <h2 id="calendario-mes" aria-live="polite"></h2>
+      <button id="calendario-antes" type="button" aria-label="Mes anterior">‹</button>
+      <button id="calendario-despues" type="button" aria-label="Mes siguiente">›</button>
+    </div>
+    <div id="calendario-dias"></div>
+    <div class="acciones">
+      <button id="calendario-hoy" type="button">Hoy</button>
+      <button id="calendario-cancelar" type="button">Cancelar</button>
+    </div>
+  </dialog>
+
+  <dialog id="dialogo-color" aria-labelledby="color-titulo">
+    <h2 id="color-titulo"></h2>
+    <h3>Fluorescentes</h3>
+    <div id="color-fluorescentes" class="muestras"></div>
+    <h3>Otros</h3>
+    <div id="color-otros" class="muestras"></div>
+    <label>Elegir otro color <input id="color-otro" type="color"></label>
+    <div class="acciones">
+      <button id="color-original" type="button">Color original</button>
+      <button id="color-cancelar" type="button">Cancelar</button>
+    </div>
+  </dialog>
+
+  <dialog id="dialogo-mover" aria-labelledby="mover-titulo">
+    <h2 id="mover-titulo"></h2>
+    <p id="mover-error" class="error" role="alert" hidden></p>
+    <ul id="mover-destinos"></ul>
+    <div class="acciones">
+      <button id="mover-cancelar" type="button">Cancelar</button>
+    </div>
+  </dialog>
+
+  <dialog id="dialogo-vista" aria-labelledby="vista-titulo">
+    <h2 id="vista-titulo">Ajustar vista</h2>
+    <div id="vista-opciones"></div>
+    <p id="vista-error" class="error" role="alert" hidden></p>
+    <div class="acciones">
+      <button id="vista-quitar" class="peligro" type="button">Quitar vista</button>
+      <button id="vista-cerrar" class="principal" type="button">Listo</button>
+    </div>
+  </dialog>
+
+  <dialog id="dialogo-base" aria-labelledby="base-titulo">
+    <form id="form-base">
+      <h2 id="base-titulo"></h2>
+      <p id="base-ayuda" class="ayuda">Cada entrada es una nota con propiedades. La base parte con un estado y una fecha, y puedes cambiarlos después.</p>
+      <div class="par">
+        <label>Nombre <input id="base-campo-nombre" maxlength="60" autocomplete="off"></label>
+        <label>Carpeta <select id="base-campo-carpeta"></select></label>
+      </div>
+      <fieldset id="base-propiedades">
+        <legend>Propiedades</legend>
+        <ul id="lista-propiedades"></ul>
+        <div class="fila nueva-propiedad">
+          <input id="prop-nombre" placeholder="Nueva propiedad" aria-label="Nombre de la propiedad nueva" maxlength="60" autocomplete="off">
+          <select id="prop-tipo" aria-label="Tipo de la propiedad nueva"></select>
+          <button id="prop-agregar" type="button">Agregar</button>
+        </div>
+      </fieldset>
+      <p id="base-error" class="error" role="alert" hidden></p>
+      <div class="acciones">
+        <button id="base-borrar" class="peligro" type="button">Borrar base</button>
+        <button id="base-cancelar" type="button">Cancelar</button>
+        <button id="base-guardar" class="principal" type="submit"></button>
+      </div>
+    </form>
+  </dialog>
+
+  <datalist id="titulos"></datalist>
+
+  <script src="vendor/markdown-it.min.js"></script>
+  <script src="markdown.js"></script>
+  <script src="fechas.js"></script>
+  <script src="carpetas.js"></script>
+  <script src="bases.js"></script>
+  <script src="papelera.js"></script>
+  <script src="notas.js"></script>
+  <script src="tareas.js"></script>
+  <script src="copia.js"></script>
+  <script src="obsidian.js"></script>
+  <script src="formato.js"></script>
+  <script src="vendor/codemirror.min.js"></script>
+  <script src="vivo.js"></script>
+  <script src="editor.js"></script>
+  <script src="app.js"></script>
+  <script src="ubicar.js"></script>
+  <script src="vistas.js"></script>
+  <script src="menu.js"></script>
+  <script src="arrastrar.js"></script>
+  <script src="opciones.js"></script>
+  <script src="deslizar.js"></script>
+  <script src="hoy.js"></script>
+  <script src="calendario.js"></script>
+  <script src="barra.js"></script>
+  <script src="ajustes.js"></script>
+  <script src="vinculo.js"></script>
+  <script src="historial.js"></script>
+</body>
+</html>
