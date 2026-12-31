@@ -97,6 +97,7 @@
       <section id="zona-tareas" aria-labelledby="tareas-titulo" hidden>
         <h2 id="tareas-titulo"></h2>
         <p id="tareas-dia" class="suave"></p>
+        <div id="turnos" hidden></div>
         <form id="form-tarea">
           <input id="tarea-texto" placeholder="Nueva tarea" aria-label="Nueva tarea" maxlength="500" autocomplete="off" enterkeyhint="done">
           <input id="tarea-fecha" type="date" max="9999-12-31" aria-label="Fecha de la tarea">
@@ -155,6 +156,15 @@
             <summary>No encuentro la carpeta de mi bóveda</summary>
             <p class="suave">En Android, la bóveda debe estar en el almacenamiento del dispositivo, por ejemplo en Documentos. Si al crearla en Obsidian elegiste el almacenamiento de la app, Chrome no puede verla. El selector tampoco deja elegir la carpeta principal del teléfono ni Descargas: entra en la carpeta de la bóveda.</p>
           </details>
+        </section>
+        <section id="seccion-pautas">
+          <h3>Pautas</h3>
+          <p>En tu aplicación de Pautas, toca «Enviar a Segundo cerebro». Tus noches de turno aparecerán en Hoy y en los calendarios. Si después cambias algo en Pautas, envíalas otra vez.</p>
+          <p id="pautas-estado" class="suave"></p>
+          <div class="fila">
+            <a id="pautas-abrir" class="boton principal" target="_blank" rel="noopener" hidden>Abrir Pautas</a>
+            <button id="pautas-quitar" type="button">Quitar turnos</button>
+          </div>
         </section>
         <section id="seccion-apariencia">
           <h3>Apariencia</h3>
@@ -351,6 +361,7 @@
   <script src="papelera.js"></script>
   <script src="notas.js"></script>
   <script src="tareas.js"></script>
+  <script src="pauta.js"></script>
   <script src="copia.js"></script>
   <script src="obsidian.js"></script>
   <script src="formato.js"></script>
@@ -365,6 +376,7 @@
   <script src="opciones.js"></script>
   <script src="deslizar.js"></script>
   <script src="hoy.js"></script>
+  <script src="turnos.js"></script>
   <script src="calendario.js"></script>
   <script src="barra.js"></script>
   <script src="ajustes.js"></script>

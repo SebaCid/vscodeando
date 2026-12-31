@@ -267,6 +267,7 @@ function verCalendario(b, v, notas, visibles) {
         return e;
       }));
     if (iso === hoy) celda.classList.add('hoy');
+    marcarTurno(celda, iso, celda.firstChild);
     return celda;
   });
 
