@@ -6,6 +6,7 @@ App web para tomar notas, enlazarlas, organizar tareas y llevar bases de datos. 
 - **Botón +:** crea una nota, una carpeta o una base de datos en el lugar que estás viendo.
 - **Leer y editar:** un botón alterna entre ambas vistas; muestra un ojo al leer y un lápiz al editar (Ctrl+E o ⌘E). Los cambios se guardan solos.
 - **Hoy:** tareas atrasadas y de hoy, con tarea rápida y cambio de fecha. Cada carpeta muestra además sus tareas pendientes.
+- **Turnos:** recibe las noches de turno desde la app de Pautas, las muestra en Hoy, las marca en los calendarios y guarda una noche como nota.
 - **Buscador:** no distingue tildes ni mayúsculas.
 - **Ajustes:** apariencia (modo claro u oscuro, estilo, forma, color principal y color de cada nivel de título), formato de fecha (día/mes/año, mes/día/año, año-mes-día y otros), copia de seguridad, papelera de 30 días, áreas archivadas e instalación.
 
@@ -58,6 +59,14 @@ Una nota pertenece a una sola base y va en la misma carpeta. Si borras una base,
 - **Lo que borras** en Obsidian va a la papelera de la app, y lo que borras en la app va a la carpeta `.trash` de la bóveda. Si desaparecen muchas notas a la vez, la app pregunta antes.
 - Las imágenes y otros adjuntos se quedan en la bóveda: la app no los muestra ni los toca.
 - El navegador puede pedir permiso otra vez para usar la carpeta; la app muestra entonces el botón «Reconectar».
+
+## Conexión con Pautas
+
+Pautas abre esta app con las noches en la dirección, después de `#pauta=`. Esa parte de una dirección no se envía al servidor; la app la lee, la borra de la dirección y guarda los turnos en el navegador. Es un envío y no una sincronización: tras un cambio en Pautas hay que enviar otra vez. Cada envío reemplaza los turnos de su período y se puede deshacer. No cambia las notas ya guardadas.
+
+Los turnos no van en la copia de seguridad ni a Obsidian, salvo las noches que guardes como nota.
+
+El contenido es JSON en base64 para direcciones: `{ version: 1, desde, hasta, origen, textos: [], noches: [[dia, nombre, [puesto, quienes, puesto, quienes…]]] }`, con días `AAAA-MM-DD`; nombre, puesto y quienes son posiciones de `textos`, para que el enlace sea corto. Un día entre `desde` y `hasta` que no está en `noches` es libre.
 
 ## Cómo ejecutarla
 
@@ -112,6 +121,7 @@ HTML, CSS y JavaScript, sin compilación. Para una app de este tamaño basta con
 | `opciones.js` | Menú de una nota, carpeta o base |
 | `deslizar.js` | Abrir y cerrar el menú deslizando el dedo |
 | `hoy.js` | Hoy y tareas de cada carpeta |
+| `pauta.js`, `turnos.js` | Turnos recibidos desde la app de Pautas |
 | `calendario.js` | Elegir una fecha al escribir |
 | `ajustes.js` | Copia, papelera, áreas archivadas e instalación |
 | `historial.js` | Botón «atrás» del teléfono o del navegador |

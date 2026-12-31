@@ -31,6 +31,7 @@ function pintarCalendario() {
       if (i === 0) b.style.gridColumnStart = antes + 1;
       if (iso === hoyIso()) b.setAttribute('aria-current', 'date');
       if (iso === elegida) b.classList.add('principal');
+      marcarTurno(b, iso);
       return b;
     }),
   );

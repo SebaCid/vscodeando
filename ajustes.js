@@ -212,6 +212,7 @@ function pintarAjustes() {
 
   pintarInstalacion();
   pintarObsidian();
+  pintarAjustesTurnos();
 }
 
 $('papelera-vaciar').onclick = () => preguntar('Se eliminará todo lo que hay en la papelera. Esto no se puede deshacer.', 'Vaciar papelera', () => {

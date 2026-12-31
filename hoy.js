@@ -68,6 +68,7 @@ function pintarTareas() {
     mostrarError('tareas-error', '');
   }
   vestirFecha($('tarea-fecha'));
+  pintarTurnos();
   $('campo-tarea-carpeta').hidden = !enHoy;
   if (enHoy) llenarCarpetas($('tarea-carpeta'), $('tarea-carpeta').value);
 
