@@ -26,14 +26,18 @@
       <button class="principal abrir-nuevo" type="button" popovertarget="menu-nuevo" aria-haspopup="true" aria-label="Crear nuevo" title="Crear nuevo"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button>
       <p id="menu-error" class="error" role="alert" hidden></p>
       <ul id="arbol"></ul>
-      <button id="ir-ajustes" class="nodo" type="button" aria-label="Ajustes" title="Ajustes"><span aria-hidden="true">⚙️</span></button>
+      <div id="pie-menu">
+        <button id="menu-obsidian" class="nodo" type="button"></button>
+        <button id="ir-ajustes" class="nodo" type="button" aria-label="Ajustes" title="Ajustes"><span aria-hidden="true">⚙️</span></button>
+      </div>
     </nav>
     <div id="fondo-menu" hidden></div>
     <main>
       <p id="error" class="error" role="alert" hidden></p>
       <div id="aviso-obsidian" class="aviso-fijo" role="status" hidden>
-        <p>Obsidian está en pausa. El navegador necesita tu permiso para volver a usar la carpeta.</p>
-        <button id="aviso-obsidian-seguir" class="principal" type="button">Reconectar</button>
+        <p id="aviso-obsidian-texto"></p>
+        <button id="aviso-obsidian-seguir" class="principal" type="button"></button>
+        <button id="aviso-obsidian-despues" type="button">Ahora no</button>
       </div>
       <div id="aviso-copia" class="aviso-fijo" role="status" hidden>
         <p id="aviso-copia-texto"></p>
@@ -84,6 +88,7 @@
             <span class="ayuda">Los cambios se guardan solos.</span>
           </div>
         </div>
+        <button id="lector-obsidian" type="button" hidden>Abrir en Obsidian</button>
         <section id="vuelta" aria-labelledby="vuelta-titulo">
           <h3 id="vuelta-titulo">Notas que enlazan aquí</h3>
           <ul id="lista-vuelta"></ul>
@@ -130,6 +135,27 @@
       <div id="zona-ajustes" hidden>
         <div class="con-volver"><button id="ajustes-volver" type="button">←</button><h2>Ajustes</h2></div>
         <p id="ajustes-error" class="error" role="alert" hidden></p>
+        <section id="seccion-obsidian">
+          <h3>Obsidian</h3>
+          <p id="obsidian-texto"></p>
+          <p id="obsidian-estado" class="suave" role="status"></p>
+          <details id="obsidian-problemas" hidden>
+            <summary></summary>
+            <ul></ul>
+          </details>
+          <div class="fila">
+            <button id="obsidian-conectar" class="principal" type="button">Conectar mi bóveda</button>
+            <button id="obsidian-sincronizar" class="principal" type="button">Sincronizar ahora</button>
+            <button id="obsidian-abrir" type="button">Abrir Obsidian</button>
+            <button id="obsidian-desconectar" type="button">Desconectar</button>
+            <a id="obsidian-otra" class="boton principal" target="_blank" rel="noopener"></a>
+            <button id="obsidian-copiar" type="button">Copiar dirección</button>
+          </div>
+          <details id="obsidian-ayuda">
+            <summary>No encuentro la carpeta de mi bóveda</summary>
+            <p class="suave">En Android, la bóveda debe estar en el almacenamiento del dispositivo, por ejemplo en Documentos. Si al crearla en Obsidian elegiste el almacenamiento de la app, Chrome no puede verla. El selector tampoco deja elegir la carpeta principal del teléfono ni Descargas: entra en la carpeta de la bóveda.</p>
+          </details>
+        </section>
         <section id="seccion-apariencia">
           <h3>Apariencia</h3>
           <h4 id="titulo-modo">Modo</h4>
@@ -154,20 +180,6 @@
           <h3>Formato de fecha</h3>
           <label id="campo-formato-fecha">Mostrar las fechas como <select id="formato-fecha"></select></label>
           <p class="suave">Se usa en toda la app. Al editar una nota, las fechas se siguen escribiendo como 📅 2026-12-31 para que Hoy, los calendarios y Obsidian las reconozcan.</p>
-        </section>
-        <section id="seccion-obsidian">
-          <h3>Obsidian</h3>
-          <p id="obsidian-texto"></p>
-          <p id="obsidian-estado" class="suave" role="status"></p>
-          <details id="obsidian-problemas" hidden>
-            <summary></summary>
-            <ul></ul>
-          </details>
-          <div class="fila">
-            <button id="obsidian-conectar" class="principal" type="button">Conectar mi bóveda</button>
-            <button id="obsidian-sincronizar" class="principal" type="button">Sincronizar ahora</button>
-            <button id="obsidian-desconectar" type="button">Desconectar</button>
-          </div>
         </section>
         <section>
           <h3>Copia de seguridad</h3>

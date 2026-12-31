@@ -49,9 +49,10 @@ Una nota pertenece a una sola base y va en la misma carpeta. Si borras una base,
 
 ## Conexión con Obsidian
 
-En Ajustes, «Conectar mi bóveda» elige la carpeta de tu bóveda en ese dispositivo. Desde ahí, las notas y carpetas son las mismas en las dos apps: se sincronizan al abrir la app, al volver a ella y después de cada cambio. Con la app cerrada no se sincroniza.
+«Conectar con Obsidian», en el menú lateral, en Hoy o en Ajustes, elige la carpeta de tu bóveda en ese dispositivo. Desde ahí, las notas y carpetas son las mismas en las dos apps: se sincronizan al abrir la app, al volver a ella y después de cada cambio. Con la app cerrada no se sincroniza.
 
 - **Dónde funciona:** Chrome en Android (132 o posterior) y Chrome o Edge en el computador, con la app en su propia dirección `https`. En Android, la bóveda debe estar en el almacenamiento del dispositivo, no en el de la app de Obsidian.
+- **Botones:** el del menú lateral conecta, sincroniza o reconecta, según haga falta. Cada nota tiene además «Abrir en Obsidian».
 - **Al conectar** no se modifica ningún archivo existente. Las propiedades de Obsidian que la app no usa se conservan.
 - **Si una nota cambió en los dos lados**, se guardan las dos versiones; una queda como «Nota (conflicto 2026-12-31)».
 - **Lo que borras** en Obsidian va a la papelera de la app, y lo que borras en la app va a la carpeta `.trash` de la bóveda. Si desaparecen muchas notas a la vez, la app pregunta antes.
