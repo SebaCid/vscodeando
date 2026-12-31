@@ -5,8 +5,11 @@
 // no puede guardar una carpeta.
 
 const puedeConectar = typeof showDirectoryPicker === 'function' && isSecureContext && window === top;
+const DIRECCION = 'https://sebacid.github.io/vscodeando/'; // donde está publicada la app
+const CLAVE_INVITACION = 'segundo-cerebro-obsidian-despues';
 const CADA = 5000; // cada cuánto se mira si hay algo nuevo que llevar a la bóveda
 
+let cargado = false; // ya se sabe si hay una carpeta conectada
 let vinculo = null; // { dir, estado, ultima, esBoveda } o null si no está conectada
 let permiso = false;
 let sincronizando = false;
@@ -118,12 +121,21 @@ async function sincronizarObsidian(pedida = false) {
 
 // --- Conectar ---
 
+// Donde no se puede conectar, los botones llevan a Ajustes, que explica qué hacer.
+function verAjustesObsidian() {
+  irA({ pantalla: 'ajustes' });
+  $('seccion-obsidian').scrollIntoView({ block: 'center' });
+}
+
 async function conectarObsidian() {
+  if (!puedeConectar) return verAjustesObsidian();
   let dir;
   try {
     dir = await showDirectoryPicker({ id: 'obsidian', mode: 'readwrite', startIn: 'documents' });
   } catch (e) {
-    if (e.name !== 'AbortError') mostrarError('ajustes-error', 'El navegador no dejó usar esa carpeta. Elige la carpeta de tu bóveda, no una más general.');
+    if (e.name === 'AbortError') return;
+    verAjustesObsidian();
+    mostrarError('ajustes-error', 'El navegador no dejó usar esa carpeta. Elige la carpeta de tu bóveda, no una más general.');
     return;
   }
   mostrarError('ajustes-error', '');
@@ -160,21 +172,74 @@ async function reconectarObsidian() {
   else avisar('Obsidian sigue en pausa. Tus notas de la app están bien.');
 }
 
-$('obsidian-conectar').onclick = conectarObsidian;
-$('obsidian-sincronizar').onclick = () => (permiso ? sincronizarObsidian(true) : reconectarObsidian());
-$('aviso-obsidian-seguir').onclick = reconectarObsidian;
+// El mismo botón conecta, reconecta o sincroniza, según haga falta.
+function seguirConObsidian() {
+  cerrarMenu();
+  return !vinculo ? conectarObsidian() : permiso ? sincronizarObsidian(true) : reconectarObsidian();
+}
+for (const id of ['obsidian-conectar', 'obsidian-sincronizar', 'aviso-obsidian-seguir', 'menu-obsidian']) $(id).onclick = seguirConObsidian;
+
+$('aviso-obsidian-despues').onclick = () => {
+  try { localStorage.setItem(CLAVE_INVITACION, '1'); } catch { /* sin espacio: volverá a ofrecerlo */ }
+  $('aviso-obsidian').hidden = true;
+  avisar('Puedes conectarla cuando quieras desde el menú.');
+};
+
+$('obsidian-abrir').onclick = () => { location.href = `obsidian://open?vault=${encodeURIComponent(vinculo.dir.name)}`; };
+$('lector-obsidian').onclick = async () => {
+  const id = camino.at(-1);
+  guardarEdicion(true);
+  await Promise.race([sincronizarObsidian(), new Promise((r) => { setTimeout(r, 2000); })]); // que Obsidian abra lo último
+  location.href = enlaceObsidian(id);
+};
+$('obsidian-copiar').onclick = async () => {
+  try {
+    await navigator.clipboard.writeText(DIRECCION);
+    avisar('Dirección copiada. Pégala en Chrome.');
+  } catch {
+    avisar(`Escribe esta dirección en Chrome: ${DIRECCION}`);
+  }
+};
+
+// Por qué no se puede conectar aquí, y adónde ir. En Android se puede abrir Chrome desde otro navegador.
+function salida() {
+  const ua = navigator.userAgent;
+  const android = /Android/.test(ua);
+  if (window !== top) return { texto: `Esta es la versión de prueba y no puede usar la carpeta de Obsidian. Abre la app completa en Chrome: ${DIRECCION}`, accion: 'Abrir la app completa', url: DIRECCION };
+  if (/iPhone|iPad/.test(ua)) return { texto: 'En iPhone y iPad los navegadores no permiten usar la carpeta de Obsidian. Funciona en Android y en el computador.' };
+  if (!isSecureContext) return { texto: `Para conectar Obsidian, abre la app en su propia dirección: ${DIRECCION}`, accion: 'Abrir la app', url: DIRECCION };
+  if (android && !/; wv\)|SamsungBrowser|OPR\/|EdgA|Firefox|Brave/.test(ua) && !navigator.brave) return { texto: 'Tu versión de Chrome no permite usar carpetas. Actualízala en Play Store y vuelve a abrir la app.' };
+  if (android) return { texto: 'Este navegador no permite usar la carpeta de Obsidian. Abre la app en Chrome.', accion: 'Abrir en Chrome', url: `intent://${DIRECCION.slice(8)}#Intent;scheme=https;package=com.android.chrome;end` };
+  return { texto: 'Este navegador no permite usar la carpeta de Obsidian. Abre la app en Chrome o Edge.' };
+}
 $('obsidian-desconectar').onclick = () => preguntar('Las notas se quedan en la app y en Obsidian, pero los cambios dejarán de pasar de un lado al otro.', 'Desconectar', olvidarVinculo);
 
 function pintarObsidian() {
   const conectada = !!vinculo;
-  $('aviso-obsidian').hidden = !conectada || permiso || camino.length > 0 || pantalla === 'ajustes';
+  const nombre = !conectada ? 'Conectar con Obsidian' : permiso ? 'Sincronizar con Obsidian' : 'Reconectar Obsidian';
+  $('menu-obsidian').textContent = sincronizando ? 'Sincronizando…' : nombre;
+  $('menu-obsidian').disabled = sincronizando;
+  let invitar = !conectada && cargado;
+  try { invitar &&= !localStorage.getItem(CLAVE_INVITACION); } catch { /* se ofrece igual */ }
+  invitar &&= pantalla === 'hoy';
+  $('aviso-obsidian').hidden = !(invitar || (conectada && !permiso)) || camino.length > 0 || pantalla === 'ajustes';
+  $('aviso-obsidian-texto').textContent = conectada ? 'Obsidian está en pausa. El navegador necesita tu permiso para volver a usar la carpeta.' : '¿Usas Obsidian? Conecta tu bóveda para tener aquí las mismas notas y carpetas.';
+  $('aviso-obsidian-seguir').textContent = nombre;
+  $('aviso-obsidian-despues').hidden = conectada;
+  $('lector-obsidian').hidden = !camino.length || !enlaceObsidian(camino.at(-1));
+  const otra = puedeConectar ? {} : salida();
+  $('obsidian-otra').hidden = !otra.url;
+  $('obsidian-otra').textContent = otra.accion ?? '';
+  if (otra.url) $('obsidian-otra').href = otra.url;
+  $('obsidian-copiar').hidden = puedeConectar;
+  $('obsidian-ayuda').hidden = conectada || !puedeConectar;
+  $('obsidian-abrir').hidden = !vinculo?.esBoveda;
   $('obsidian-conectar').hidden = conectada || !puedeConectar;
   $('obsidian-sincronizar').hidden = $('obsidian-desconectar').hidden = !conectada;
   $('obsidian-sincronizar').disabled = $('obsidian-desconectar').disabled = sincronizando;
   $('obsidian-sincronizar').textContent = permiso ? 'Sincronizar ahora' : 'Reconectar';
   $('obsidian-texto').textContent = conectada ? `Conectada con la carpeta «${vinculo.dir.name}» de este dispositivo.`
-    : puedeConectar ? 'Usa las mismas notas y carpetas en las dos apps. Elige la carpeta de tu bóveda en este dispositivo.'
-      : 'Aquí el navegador no permite usar carpetas. Abre la app con Chrome, en Android o en el computador, desde su propia dirección https.';
+    : otra.texto ?? 'Usa las mismas notas y carpetas en las dos apps. Al tocar el botón, entra en la carpeta de tu bóveda, elige «Usar esta carpeta» y acepta el permiso.';
   $('obsidian-estado').textContent = !conectada ? ''
     : sincronizando ? 'Sincronizando…'
       : !permiso ? 'En pausa: falta tu permiso para usar la carpeta.'
@@ -205,6 +270,7 @@ document.addEventListener('DOMContentLoaded', async () => {
   } catch {
     vinculo = null;
   }
+  cargado = true;
   pintarObsidian();
   sincronizarObsidian();
 });
